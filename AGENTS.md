@@ -39,13 +39,20 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 
 ## Project
 
-Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `references/`. The app is still the create-next-app starter (only `app/`), with no tests and no CI.
+Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `references/`. The feed home (`/`) is implemented with mock data; there is no auth, database, or real routes yet. No tests and no CI.
+
+- `app/`: routes, layout and global styles (`app/page.tsx` is the feed home).
+- `components/ui/`: shared shell (Sidebar, MobileTopBar, MobileDrawer, Brand, icons).
+- `components/home/`: feed pieces (PageHeader, ComposerCard, PostCard, PostKindBadge, SectionDivider).
+- `data/mock.ts`: typed mock data (English identifiers, Spanish UI copy).
+- Fonts: Fredoka and Nunito via `next/font/google`.
 
 ## Commands
 
 - Package manager is npm (`package-lock.json`).
 - `npm run dev`, `npm run build`, `npm run lint` (bare `eslint` with the flat config).
 - There is no test suite and no typecheck script: use `npx tsc --noEmit` to typecheck and the Playwright MCP to verify UI behavior.
+- `/verify-spec <spec>`: runs the `spec-verifier` agent on `specs/NN-slug.md` (accepts `01-feed-home`, `01` or `feed-home`); defined in `.opencode/commands/verify-spec.md`.
 
 ## Toolchain quirks
 
@@ -59,8 +66,23 @@ Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `
 
 ## Spec workflow
 
-- Feature work follows the spec-driven workflow in `.agents/skills/spec` and `.agents/skills/spec-impl`: specs go in `specs/NN-slug.md` (the folder does not exist yet), config in `specs/.spec-config.yml`, and implementation branches are named `spec-NN-slug`.
+- Feature work follows the spec-driven workflow in `.agents/skills/spec` and `.agents/skills/spec-impl`.
+- Specs live in `specs/NN-slug.md` (e.g. `specs/01-feed-home.md`); workflow config is in `specs/.spec-config.yml`.
+- Reference screenshots for each spec go in `specs/assets/NN-slug/`.
+- Implementation branches are named `spec-NN-slug`.
+- Verification is part of the workflow: `/verify-spec` runs the `spec-verifier` agent, which verifies, fixes, marks the checklist and attaches visual evidence to the spec.
+
+## Agents
+
+- `spec-verifier` (`.opencode/agents/spec-verifier.md`): verifies a spec's acceptance criteria, fixes what blocks them (lint, types, visual mismatches, broken behavior) and marks the checklist with real evidence. It never commits or pushes, and never edits `references/`, `node_modules/` or `.git/`.
 
 ## MCPs
-- Playwright screenshots y cualquier cosa relacionada con Playwright tiene que estar en la carpeta .playwright-mcp (ya está gitignoreada).
+- Playwright MCP está configurado en `opencode.json`. Las capturas y cualquier cosa relacionada con Playwright tienen que estar en la carpeta `.playwright-mcp` (ya está gitignoreada).
+  - Cada spec guarda sus artefactos en `.playwright-mcp/spec-NN-slug/` con las subcarpetas `screens/`, `mockup/`, `compare/`, `snapshots/` y `console/`.
+  - Los nombres de las capturas incluyen viewport y estado: `feed-desktop-1440.png`, `drawer-mobile-390.png`.
+  - Nada se borra: lo que ya no aplica se mueve a `.playwright-mcp/archive/`.
+  - Al terminar la verificación de una spec, mover sus artefactos a la carpeta correspondiente.
 - Context 7: usaremos este MCP para traer la documentación actualizada del framework. 
+
+## Reglas de código
+- Usar código limpio, nombres, funciones, variables y demás en inglés
