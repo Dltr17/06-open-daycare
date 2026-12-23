@@ -1,6 +1,6 @@
 # SPEC 02 — Niños: directorio (/kids) y perfil (/kids/[id])
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-23
 > **Objetivo:** Replicar `references/pantallas/ninos.dc.html` en `/kids` y `perfil-nino.dc.html` en `/kids/[id]` con datos ficticios, reutilizando el shell de la app.
@@ -82,20 +82,20 @@ No hay persistencia: los datos viven en memoria y se reconstruyen en cada render
 
 ## Criterios de aceptación
 
-- [ ] `/kids` renderiza la lista de 8 niños sin errores en consola.
-- [ ] Cada tarjeta enlaza a `/kids/<id>` y el perfil muestra los datos de ese niño.
-- [ ] `/kids/desconocido` responde 404 mediante `notFound()`.
-- [ ] El sidebar marca Niños activo en `/kids` y `/kids/[id]`, y Feed activo en `/`.
-- [ ] El buscador filtra por nombre sin distinguir mayúsculas y muestra un estado vacío cuando no hay coincidencias.
-- [ ] En desktop, la lista usa 880px y el perfil 820px con padding `34px 40px 80px`; en mobile no hay sidebar y el drawer abre y cierra.
-- [ ] La grilla pasa de 2 a 1 columna en mobile y el perfil de 2 columnas a apilado.
-- [ ] Textos, colores, radios, bordes y sombras coinciden con los mockups (comparación visual y computada).
-- [ ] Los badges MANÍ/LACTOSA/VINCULAR y ACTIVA/PENDIENTE usan los colores del mockup y salen de los datos, sin textos hardcodeados en presentación.
-- [ ] `room.children` es igual a `children.length` (8) y se ve "8 niños" en feed y lista.
-- [ ] Los accesos sin pantalla son inertes (`#`): Agregar niño, Editar, Vincular otro padre, Resumen del día, Avisos, Mi cuenta.
-- [ ] Nombres de archivos, componentes, tipos y variables en inglés; el copy visible en español.
-- [ ] `npm run lint` y `npx tsc --noEmit` pasan.
-- [ ] Nada de `references/` se importa desde `app/` ni se modifica.
+- [x] `/kids` renderiza la lista de 8 niños sin errores en consola.
+- [x] Cada tarjeta enlaza a `/kids/<id>` y el perfil muestra los datos de ese niño.
+- [x] `/kids/desconocido` responde 404 mediante `notFound()`.
+- [x] El sidebar marca Niños activo en `/kids` y `/kids/[id]`, y Feed activo en `/`.
+- [x] El buscador filtra por nombre sin distinguir mayúsculas y muestra un estado vacío cuando no hay coincidencias.
+- [x] En desktop, la lista usa 880px y el perfil 820px con padding `34px 40px 80px`; en mobile no hay sidebar y el drawer abre y cierra.
+- [x] La grilla pasa de 2 a 1 columna en mobile y el perfil de 2 columnas a apilado.
+- [x] Textos, colores, radios, bordes y sombras coinciden con los mockups (comparación visual y computada).
+- [x] Los badges MANÍ/LACTOSA/VINCULAR y ACTIVA/PENDIENTE usan los colores del mockup y salen de los datos, sin textos hardcodeados en presentación.
+- [x] `room.children` es igual a `children.length` (8) y se ve "8 niños" en feed y lista.
+- [x] Los accesos sin pantalla son inertes (`#`): Agregar niño, Editar, Vincular otro padre, Resumen del día, Avisos, Mi cuenta.
+- [x] Nombres de archivos, componentes, tipos y variables en inglés; el copy visible en español.
+- [x] `npm run lint` y `npx tsc --noEmit` pasan.
+- [x] Nada de `references/` se importa desde `app/` ni se modifica.
 
 ## Decisiones tomadas y descartadas
 
@@ -129,3 +129,8 @@ No hay persistencia: los datos viven en memoria y se reconstruyen en cada render
 - Vista de familias.
 
 Cada una de esas cosas, si llega, va en su propia spec.
+
+## Evidencia visual
+
+![Lista de niños desktop 1440](assets/02-kids/kids-desktop-1440.png)
+![Lista de niños mobile 390](assets/02-kids/kids-mobile-390.png)
