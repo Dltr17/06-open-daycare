@@ -6,13 +6,19 @@ interface AllergyNoticeProps {
 }
 
 export function AllergyNotice({ child }: AllergyNoticeProps) {
-  const note =
-    child.allergyNote ??
-    (child.allergies.length > 0
-      ? `Alergias: ${child.allergies.join(", ")}.`
-      : null);
+  const notes: string[] = [];
 
-  if (!note) {
+  if (child.allergyNote) {
+    notes.push(child.allergyNote);
+  } else if (child.allergies.length > 0) {
+    notes.push(`Alergias: ${child.allergies.join(", ")}.`);
+  }
+
+  if (child.medicalNotes) {
+    notes.push(child.medicalNotes);
+  }
+
+  if (notes.length === 0) {
     return null;
   }
 
@@ -26,7 +32,11 @@ export function AllergyNotice({ child }: AllergyNoticeProps) {
           Alergias y notas
         </div>
         <div className="text-[14.5px] leading-[1.5] text-[#B25249]">
-          {note}
+          {notes.map((note, index) => (
+            <p key={index} className={index > 0 ? "mt-1.5 mb-0" : "m-0"}>
+              {note}
+            </p>
+          ))}
         </div>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { room, type Child } from "@/data/mock";
+import { rooms, type Child } from "@/data/mock";
 import { childAvatarToneStyles } from "./avatarTones";
 
 interface ChildProfileHeaderProps {
@@ -6,6 +6,8 @@ interface ChildProfileHeaderProps {
 }
 
 export function ChildProfileHeader({ child }: ChildProfileHeaderProps) {
+  const childRoom = rooms.find((room) => room.id === child.roomId);
+
   return (
     <div className="flex flex-wrap items-center gap-[18px]">
       <div
@@ -18,7 +20,7 @@ export function ChildProfileHeader({ child }: ChildProfileHeaderProps) {
           {child.name}
         </h1>
         <p className="m-0 mt-[3px] text-[15px] text-soft">
-          {child.age} años · {room.name}
+          {child.age} años · {childRoom?.name}
         </p>
       </div>
       <a
