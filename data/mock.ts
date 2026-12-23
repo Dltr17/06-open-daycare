@@ -24,11 +24,14 @@ export interface CurrentUser {
   initial: string;
 }
 
+export type RoomId = "soles" | "lunas" | "estrellas";
+
 export interface Room {
+  id: RoomId;
   name: string;
   shortName: string;
   children: number;
-  dateLabel: string;
+  dateLabel?: string;
 }
 
 export interface Invitation {
@@ -52,6 +55,7 @@ export interface LinkedParent {
 
 export interface Child {
   id: string;
+  roomId: RoomId;
   name: string;
   initial: string;
   age: number;
@@ -60,12 +64,14 @@ export interface Child {
   birthDateLabel: string;
   joinedLabel: string;
   allergyNote?: string;
+  medicalNotes?: string;
   parents: LinkedParent[];
 }
 
 export const children: Child[] = [
   {
     id: "mateo-fernandez",
+    roomId: "soles",
     name: "Mateo Fernández",
     initial: "M",
     age: 3,
@@ -96,6 +102,7 @@ export const children: Child[] = [
   },
   {
     id: "sofia-mendez",
+    roomId: "soles",
     name: "Sofía Méndez",
     initial: "S",
     age: 2,
@@ -116,6 +123,7 @@ export const children: Child[] = [
   },
   {
     id: "benjamin-ruiz",
+    roomId: "soles",
     name: "Benjamín Ruiz",
     initial: "B",
     age: 3,
@@ -144,6 +152,7 @@ export const children: Child[] = [
   },
   {
     id: "valentina-soto",
+    roomId: "soles",
     name: "Valentina Soto",
     initial: "V",
     age: 2,
@@ -155,6 +164,7 @@ export const children: Child[] = [
   },
   {
     id: "tomas-diaz",
+    roomId: "soles",
     name: "Tomás Díaz",
     initial: "T",
     age: 3,
@@ -177,6 +187,7 @@ export const children: Child[] = [
   },
   {
     id: "emma-castro",
+    roomId: "soles",
     name: "Emma Castro",
     initial: "E",
     age: 2,
@@ -197,6 +208,7 @@ export const children: Child[] = [
   },
   {
     id: "lucas-romero",
+    roomId: "soles",
     name: "Lucas Romero",
     initial: "L",
     age: 3,
@@ -217,6 +229,7 @@ export const children: Child[] = [
   },
   {
     id: "olivia-vega",
+    roomId: "soles",
     name: "Olivia Vega",
     initial: "O",
     age: 2,
@@ -237,12 +250,29 @@ export const children: Child[] = [
   },
 ];
 
-export const room: Room = {
-  name: "Sala Soles",
-  shortName: "Soles",
-  children: children.length,
-  dateLabel: "martes 17 jun",
-};
+export const rooms: Room[] = [
+  {
+    id: "soles",
+    name: "Sala Soles",
+    shortName: "Soles",
+    children: children.filter((child) => child.roomId === "soles").length,
+    dateLabel: "martes 17 jun",
+  },
+  {
+    id: "lunas",
+    name: "Sala Lunas",
+    shortName: "Lunas",
+    children: 0,
+  },
+  {
+    id: "estrellas",
+    name: "Sala Estrellas",
+    shortName: "Estrellas",
+    children: 0,
+  },
+];
+
+export const room: Room = rooms[0];
 
 export const invitation: Invitation = {
   childName: "Mateo",
