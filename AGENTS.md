@@ -52,6 +52,7 @@ Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `
 - Package manager is npm (`package-lock.json`).
 - `npm run dev`, `npm run build`, `npm run lint` (bare `eslint` with the flat config).
 - There is no test suite and no typecheck script: use `npx tsc --noEmit` to typecheck and the Playwright MCP to verify UI behavior.
+- `/verify-spec <spec>`: runs the `spec-verifier` agent on `specs/NN-slug.md` (accepts `01-feed-home`, `01` or `feed-home`); defined in `.opencode/commands/verify-spec.md`.
 
 ## Toolchain quirks
 
@@ -69,6 +70,11 @@ Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `
 - Specs live in `specs/NN-slug.md` (e.g. `specs/01-feed-home.md`); workflow config is in `specs/.spec-config.yml`.
 - Reference screenshots for each spec go in `specs/assets/NN-slug/`.
 - Implementation branches are named `spec-NN-slug`.
+- Verification is part of the workflow: `/verify-spec` runs the `spec-verifier` agent, which verifies, fixes, marks the checklist and attaches visual evidence to the spec.
+
+## Agents
+
+- `spec-verifier` (`.opencode/agents/spec-verifier.md`): verifies a spec's acceptance criteria, fixes what blocks them (lint, types, visual mismatches, broken behavior) and marks the checklist with real evidence. It never commits or pushes, and never edits `references/`, `node_modules/` or `.git/`.
 
 ## MCPs
 - Playwright MCP está configurado en `opencode.json`. Las capturas y cualquier cosa relacionada con Playwright tienen que estar en la carpeta `.playwright-mcp` (ya está gitignoreada).
