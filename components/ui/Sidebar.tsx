@@ -1,33 +1,39 @@
 import { currentUser, navItems } from "@/data/mock";
+import { Brand } from "./Brand";
 import {
   BellIcon,
   ChildrenIcon,
+  CloseIcon,
   HomeIcon,
   LogoutIcon,
   PlusIcon,
-  SunIcon,
   UserIcon,
 } from "./icons";
 
 const navIcons = [HomeIcon, ChildrenIcon, BellIcon, UserIcon];
 
-export function SidebarContent() {
+interface SidebarContentProps {
+  onClose?: () => void;
+}
+
+export function SidebarContent({ onClose }: SidebarContentProps) {
   return (
     <>
-      <a
-        href="#"
-        className="flex items-center gap-[11px] px-2 pt-1 pb-[22px]"
-      >
-        <div className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[12px] bg-[linear-gradient(155deg,#F8C3A8,#F2937A)]">
-          <SunIcon />
-        </div>
-        <div>
-          <div className="font-display text-[17px] leading-none font-semibold text-ink">
-            OpenDayCare
-          </div>
-          <div className="mt-0.5 text-[11.5px] text-muted">Sala Soles</div>
-        </div>
-      </a>
+      <div className="flex items-center px-2 pt-1 pb-[22px]">
+        <a href="#" className="flex items-center">
+          <Brand />
+        </a>
+        {onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar menú"
+            className="ml-auto flex h-8 w-8 items-center justify-center rounded-[10px] bg-cream text-soft"
+          >
+            <CloseIcon />
+          </button>
+        ) : null}
+      </div>
 
       <a
         href="#"
