@@ -1,6 +1,6 @@
 # SPEC 01 — Feed como home (/)
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** Ninguna (primera spec del repo)
 > **Fecha:** 2026-12-23
 > **Objetivo:** Replicar visualmente la plantilla `references/pantallas/feed.dc.html` como home (`/`) de OpenDayCare con datos ficticios, sin autenticación ni base de datos.
@@ -85,17 +85,48 @@ No hay persistencia: los datos viven en memoria y se reconstruyen en cada render
 
 ## Criterios de aceptación
 
-- [ ] `/` renderiza el feed sin errores en consola.
-- [ ] En desktop, la sidebar mide 248px, queda fija y el contenido principal está centrado con ancho máximo de 760px sobre fondo `#F6ECDF`.
-- [ ] Fredoka se aplica a títulos, logo y avatares; Nunito al resto.
-- [ ] Se muestran las tres publicaciones (logro, actividad con placeholder de foto, anuncio) con badge y colores correctos.
-- [ ] Textos, colores, radios, bordes y sombras coinciden con `feed.dc.html` (verificado contra `references/screenshots/feed.png`).
-- [ ] En mobile (<1024px) la sidebar no se muestra; la top bar con hamburguesa abre y cierra el drawer con la misma navegación.
-- [ ] El contenido del feed sale de `data/mock.ts`; los componentes de presentación no tienen textos de datos hardcodeados.
-- [ ] Todos los enlaces del mockup son inertes (`#`) y no navegan a rutas inexistentes.
-- [ ] Nombres de archivos, componentes, tipos, funciones y variables en inglés; el copy visible en español.
-- [ ] `npm run lint` y `npx tsc --noEmit` pasan.
-- [ ] Nada de `references/` se importa desde `app/` ni se modifica.
+- [x] `/` renderiza el feed sin errores en consola.
+- [x] En desktop, la sidebar mide 248px, queda fija y el contenido principal está centrado con ancho máximo de 760px sobre fondo `#F6ECDF`.
+- [x] Fredoka se aplica a títulos, logo y avatares; Nunito al resto.
+- [x] Se muestran las tres publicaciones (logro, actividad con placeholder de foto, anuncio) con badge y colores correctos.
+- [x] Textos, colores, radios, bordes y sombras coinciden con `feed.dc.html` (verificado contra `references/screenshots/feed.png`).
+- [x] En mobile (<1024px) la sidebar no se muestra; la top bar con hamburguesa abre y cierra el drawer con la misma navegación.
+- [x] El contenido del feed sale de `data/mock.ts`; los componentes de presentación no tienen textos de datos hardcodeados.
+- [x] Todos los enlaces del mockup son inertes (`#`) y no navegan a rutas inexistentes.
+- [x] Nombres de archivos, componentes, tipos, funciones y variables en inglés; el copy visible en español.
+- [x] `npm run lint` y `npx tsc --noEmit` pasan.
+- [x] Nada de `references/` se importa desde `app/` ni se modifica.
+
+## Informe de verificación
+
+> **Fecha:** 2026-12-23 · **Resultado:** 11/11 criterios cumplidos · **Arreglos necesarios:** ninguno
+
+Verificado con `npm run lint`, `npx tsc --noEmit`, `npm run build` y Playwright MCP a 1440px, 1023/1024px y 390px.
+
+| # | Criterio | Resultado | Evidencia |
+| --- | --- | --- | --- |
+| 1 | `/` renderiza sin errores en consola | ✅ | 0 errores y 0 warnings en consola a 1440 y 390, tras abrir y cerrar el drawer |
+| 2 | Sidebar 248px fija, contenido 760px centrado sobre `#F6ECDF` | ✅ | `aside` de 248px con `position: sticky`; contenido `max-width: 760px` con padding `34px 40px 80px`; fondo `#F6ECDF` |
+| 3 | Fredoka en títulos, logo y avatares; Nunito al resto | ✅ | Computado: `h1`, marca y avatares usan Fredoka; cuerpo y navegación usan Nunito |
+| 4 | Tres publicaciones con badge y colores correctos | ✅ | LOGRO `#CFEBD8`/`#3E9B6C`, ACTIVIDAD `#C7E7F1`/`#2E89A6` (con placeholder de foto) y ANUNCIO `#CCD8F4`/`#4E72C8` |
+| 5 | Textos, colores, radios, bordes y sombras coinciden con el mockup | ✅ | Valores computados idénticos al mockup (card r20, composer r18, badge r999, foto 200px dashed, sombras, h1 30/600) y comparación contra `references/screenshots/feed.png` |
+| 6 | Mobile <1024: sidebar oculta y drawer abre/cierra | ✅ | A 390px `aside` es `display: none`; 1023px oculta / 1024px visible; el drawer cierra por X, backdrop y Escape con la misma navegación |
+| 7 | Datos desde `data/mock.ts`, sin textos de datos hardcodeados | ✅ | `PageHeader`, `Sidebar`, `Brand` y `PostCard` consumen `room`, `currentUser`, `navItems` y `post` |
+| 8 | Enlaces inertes (`#`) | ✅ | 15 enlaces, único `href` presente: `#` |
+| 9 | Identificadores en inglés y copy en español | ✅ | Sin identificadores en español (grep); el copy visible está en español |
+| 10 | `npm run lint` y `npx tsc --noEmit` pasan | ✅ | lint con 0 errores (4 warnings preexistentes en `.github/`, ajenos a la spec), tsc limpio y `npm run build` correcto |
+| 11 | Nada de `references/` importado ni modificado | ✅ | Sin imports de `references` en `app/` ni `components/`; `git diff references` vacío |
+
+**Observaciones (fuera de los criterios, sin cambios):**
+
+- El indicador de desarrollo de Next.js (abajo a la izquierda) tapa el avatar del usuario en dev; se ocultó solo para las capturas y no existe en producción.
+- En desktop el scroll lo hace el `body` (el `main` crece al contenido, 1244px), no el `main`; la sidebar sticky queda fija igual, así que el criterio 2 se cumple y no hay diferencia visual con el mockup.
+- `references/screenshots/feed.png` mide 914px de ancho, por eso el salto de línea del texto difiere de la captura a 1440px; los estilos se compararon numéricamente además de visualmente.
+
+### Evidencia visual
+
+![Feed desktop 1440](assets/01-feed-home/feed-desktop-1440.png)
+![Feed mobile 390](assets/01-feed-home/feed-mobile-390.png)
 
 ## Decisiones tomadas y descartadas
 
