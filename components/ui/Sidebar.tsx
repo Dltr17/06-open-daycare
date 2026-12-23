@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { currentUser } from "@/data/mock";
 import { Brand } from "./Brand";
 import { NavLinks, NavLinksFallback } from "./NavLinks";
@@ -50,13 +51,14 @@ export function SidebarContent({ onClose }: SidebarContentProps) {
             </div>
             <div className="text-[12px] text-muted">{currentUser.role}</div>
           </div>
-          <a
-            href="#"
+          <Link
+            href="/login"
             title="Cerrar sesión"
+            aria-label="Cerrar sesión"
             className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-cream text-soft"
           >
             <LogoutIcon />
-          </a>
+          </Link>
         </div>
       </div>
     </>

@@ -70,11 +70,16 @@ Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `
 - Specs live in `specs/NN-slug.md` (e.g. `specs/01-feed-home.md`); workflow config is in `specs/.spec-config.yml`.
 - Reference screenshots for each spec go in `specs/assets/NN-slug/`.
 - Implementation branches are named `spec-NN-slug`.
-- Verification is part of the workflow: `/verify-spec` runs the `spec-verifier` agent, which verifies, fixes, marks the checklist and attaches visual evidence to the spec.
+- Verification is part of the workflow: `/verify-spec` runs the `spec-verifier` agent, which verifies, fixes, marks the checklist, writes the `## Informe de verificación` inside the spec (table per criterion with ✅/❌/⚠️, evidence, fixes and observations) plus the `### Evidencia visual` section (1–2 screenshots under `specs/assets/NN-slug/`), and summarizes it in the chat. The spec report is mandatory, even when there are no observations ("Sin observaciones").
+- Every verified spec contains, after `## Criterios de aceptación`:
+  - `## Informe de verificación` with the blockquote header (`Fecha`, `Resultado: X/Y criterios cumplidos`, `Arreglos necesarios`), the table `| # | Criterio | Resultado | Evidencia |`, fixes listed with file + what changed, and `**Observaciones (fuera de los criterios, sin cambios):**` (write "Sin observaciones" if none).
+  - `### Evidencia visual` linking 1–2 representative screenshots from `specs/assets/NN-slug/`.
+  - Never rewrite acceptance criteria or other sections; re-verification updates the existing report instead of duplicating it.
+- The chat reply after `/verify-spec` is a summary of the report already written in the spec.
 
 ## Agents
 
-- `spec-verifier` (`.opencode/agents/spec-verifier.md`): verifies a spec's acceptance criteria, fixes what blocks them (lint, types, visual mismatches, broken behavior) and marks the checklist with real evidence. It never commits or pushes, and never edits `references/`, `node_modules/` or `.git/`.
+- `spec-verifier` (`.opencode/agents/spec-verifier.md`): verifies a spec's acceptance criteria, fixes what blocks them (lint, types, visual mismatches, broken behavior) and marks the checklist with real evidence. It writes the verification report and visual evidence into the spec itself, never commits or pushes, and never edits `references/`, `node_modules/` or `.git/`.
 
 ## MCPs
 - Playwright MCP está configurado en `opencode.json`. Las capturas y cualquier cosa relacionada con Playwright tienen que estar en la carpeta `.playwright-mcp` (ya está gitignoreada).

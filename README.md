@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Open DayCare
 
-## Getting Started
+UI de la guardería Sala Soles construida con Next.js (App Router) a partir de los mockups de `references/`. Usa datos ficticios: no hay autenticación ni base de datos.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router, Turbopack) + React 19
+- TypeScript
+- Tailwind CSS v4 (vía `@tailwindcss/turbopack`)
+- Fuentes Fredoka y Nunito con `next/font/google`
+
+## Cómo correrlo
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Build de producción |
+| `npm run start` | Sirve el build |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit` | Typecheck (no hay script para esto) |
 
-## Learn More
+## Rutas
 
-To learn more about Next.js, take a look at the following resources:
+| Ruta | Pantalla |
+| --- | --- |
+| `/` | Feed (home) |
+| `/kids` | Directorio de niños |
+| `/kids/[id]` | Perfil de un niño |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Pendientes: avisos, mi cuenta, login, crear publicación y detalle de publicación.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Estructura
 
-## Deploy on Vercel
+- `app/` — rutas y estilos globales (`app/(app)/` es el shell con sidebar)
+- `components/ui/` — shell compartido (sidebar, top bar, drawer, íconos)
+- `components/home/`, `components/kids/` — piezas de cada pantalla
+- `data/mock.ts` — todos los datos ficticios
+- `references/` — mockups y capturas de diseño (fuente de verdad visual)
+- `specs/` — specs de cada feature
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+No hay tests ni CI.
