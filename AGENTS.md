@@ -63,6 +63,10 @@ Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `
 
 ## MCPs
 - Playwright screenshots y cualquier cosa relacionada con Playwright tiene que estar en la carpeta .playwright-mcp (ya está gitignoreada).
+  - Cada spec guarda sus artefactos en `.playwright-mcp/spec-NN-slug/` con las subcarpetas `screens/`, `mockup/`, `compare/`, `snapshots/` y `console/`.
+  - Los nombres de las capturas incluyen viewport y estado: `feed-desktop-1440.png`, `drawer-mobile-390.png`.
+  - Nada se borra: lo que ya no aplica se mueve a `.playwright-mcp/archive/`.
+  - Al terminar la verificación de una spec, mover sus artefactos a la carpeta correspondiente.
 - Context 7: usaremos este MCP para traer la documentación actualizada del framework. 
 
 ## Reglas de código
