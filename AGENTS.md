@@ -37,5 +37,30 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 
 <!-- END:nextjs-agent-feedback -->
 
+## Project
+
+Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `references/`. The app is still the create-next-app starter (only `app/`), with no tests and no CI.
+
+## Commands
+
+- Package manager is npm (`package-lock.json`).
+- `npm run dev`, `npm run build`, `npm run lint` (bare `eslint` with the flat config).
+- There is no test suite and no typecheck script: use `npx tsc --noEmit` to typecheck and the Playwright MCP to verify UI behavior.
+
+## Toolchain quirks
+
+- Next.js 16.5.3 with Turbopack. Tailwind v4 is wired through the `@tailwindcss/turbopack` loader in `next.config.ts` (`turbopack.rules`), not PostCSS. Do not add a `postcss.config` or switch to `@tailwindcss/postcss`.
+- `cacheComponents: true` and `partialPrefetching: true` are enabled in `next.config.ts`. Caching and PPR semantics differ from older Next versions: read `node_modules/next/dist/docs/` (start at `index.md`) before touching data fetching, `use cache`, `dynamic`, or route segment config.
+- The `@/*` path alias maps to the repo root (`./*`), not `src/`.
+
+## Design references
+
+- `references/pantallas/*.dc.html` are static HTML mockups (with `support.js`); `references/screenshots/` holds screenshots of the target app. They are the visual source of truth and the UI copy is Spanish. Do not import them into `app/` or edit them as if they were app code.
+
+## Spec workflow
+
+- Feature work follows the spec-driven workflow in `.agents/skills/spec` and `.agents/skills/spec-impl`: specs go in `specs/NN-slug.md` (the folder does not exist yet), config in `specs/.spec-config.yml`, and implementation branches are named `spec-NN-slug`.
+
 ## MCPs
-- Playwright screenshots y cualquier cosa relacionada con Playwright tiene que estar en la carpeta .playwright-mcp. 
+- Playwright screenshots y cualquier cosa relacionada con Playwright tiene que estar en la carpeta .playwright-mcp (ya está gitignoreada).
+- Context 7: usaremos este MCP para traer la documentación actualizada del framework. 
