@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useState, type FormEvent } from "react";
 import { CheckIcon } from "@/components/ui/icons";
 import { AuthField } from "./AuthField";
 
@@ -12,6 +12,16 @@ export function ActivateForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [photoConsent, setPhotoConsent] = useState(false);
+
+  // Next preserves route state across navigations; reset it when the page is hidden.
+  useLayoutEffect(() => {
+    return () => {
+      setCode("");
+      setEmail("");
+      setPassword("");
+      setPhotoConsent(false);
+    };
+  }, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

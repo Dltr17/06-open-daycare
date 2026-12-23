@@ -66,18 +66,18 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] `/login` y `/activate` renderizan sin errores en consola.
-- [ ] El login es único: no existe el selector Personal/Familia ni el label "INGRESO COMO".
-- [ ] En desktop, `/login` muestra la grilla de dos columnas (panel de marca + formulario); en mobile el panel se oculta y se ve el logo compacto arriba.
-- [ ] "Iniciar sesión" y "Activar mi cuenta" navegan a `/`; "¿Olvidaste tu contraseña?" queda inerte.
-- [ ] Los enlaces cruzados funcionan: `/login` → `/activate` y `/activate` → `/login`.
-- [ ] El checkbox de autorización es funcional y arranca desmarcado.
-- [ ] Los inputs son controlados y arrancan vacíos con placeholder (`tu@email.com`, `••••••••`, `7K4P9`); ningún campo se precarga con datos mock.
-- [ ] Textos, colores, radios, bordes y sombras coinciden con `login.dc.html` y `activar-cuenta.dc.html` (comparación visual y computada).
-- [ ] Los datos de invitación salen de `data/mock.ts`; la presentación no hardcodea textos de datos.
-- [ ] Nombres de archivos, componentes, tipos y variables en inglés; el copy visible en español.
-- [ ] `npm run lint` y `npx tsc --noEmit` pasan.
-- [ ] Nada de `references/` se importa desde `app/` ni se modifica.
+- [x] `/login` y `/activate` renderizan sin errores en consola.
+- [x] El login es único: no existe el selector Personal/Familia ni el label "INGRESO COMO".
+- [x] En desktop, `/login` muestra la grilla de dos columnas (panel de marca + formulario); en mobile el panel se oculta y se ve el logo compacto arriba.
+- [x] "Iniciar sesión" y "Activar mi cuenta" navegan a `/`; "¿Olvidaste tu contraseña?" queda inerte.
+- [x] Los enlaces cruzados funcionan: `/login` → `/activate` y `/activate` → `/login`.
+- [x] El checkbox de autorización es funcional y arranca desmarcado.
+- [x] Los inputs son controlados y arrancan vacíos con placeholder (`tu@email.com`, `••••••••`, `7K4P9`); ningún campo se precarga con datos mock.
+- [x] Textos, colores, radios, bordes y sombras coinciden con `login.dc.html` y `activar-cuenta.dc.html` (comparación visual y computada).
+- [x] Los datos de invitación salen de `data/mock.ts`; la presentación no hardcodea textos de datos.
+- [x] Nombres de archivos, componentes, tipos y variables en inglés; el copy visible en español.
+- [x] `npm run lint` y `npx tsc --noEmit` pasan.
+- [x] Nada de `references/` se importa desde `app/` ni se modifica.
 
 ## Decisiones tomadas y descartadas
 
@@ -111,3 +111,35 @@ Convenciones:
 - Enlaces de ingreso desde la sidebar o la home.
 
 Cada una de esas cosas, si llega, va en su propia spec.
+
+## Evidencia visual
+
+![Login desktop 1440](assets/03-auth/login-desktop-1440.png)
+![Activación mobile 390](assets/03-auth/activate-mobile-390.png)
+
+## Informe de verificación
+
+**Resultado:** 12/12 criterios cumplidos. Verificado con `npm run lint`, `npx tsc --noEmit`, `npm run build`, Playwright MCP a 1440/390 y comparación computada contra los mockups. Fecha: 2026-12-23.
+
+| Criterio | Estado | Evidencia | Arreglo |
+| --- | --- | --- | --- |
+| `/login` y `/activate` renderizan sin errores en consola | ✅ | Cargas frescas en Playwright: 0 errores y 0 warnings en ambas rutas; logs en `.playwright-mcp/spec-03-auth/console/` | — |
+| Login único sin Personal/Familia ni "INGRESO COMO" | ✅ | Verificación del DOM visible en `/login` y grep en `components/auth` sin coincidencias | — |
+| Desktop 2 columnas; mobile panel oculto y logo compacto arriba | ✅ | Computado a 1440: `737.55px 702.45px` (`1.05fr 1fr`) y panel `display:flex`; a 390: panel `display:none`, logo visible sobre el `h2`, `overflowX: 0` | — |
+| "Iniciar sesión" y "Activar mi cuenta" navegan a `/`; "¿Olvidaste…?" inerte | ✅ | Click en ambos submit deja `location.pathname === "/"`; click en recuperación mantiene `/login` | — |
+| Enlaces cruzados `/login` ↔ `/activate` | ✅ | Click en "Activá tu cuenta" → `/activate`; click en "Iniciar sesión" → `/login` | — |
+| Checkbox funcional y desmarcado por defecto | ✅ | `checked: false` al cargar; alterna con click en el label y con teclado (Tab + Space); foco visible; `<input type="checkbox">` real con label asociado | — |
+| Inputs controlados, vacíos con placeholders (`tu@email.com`, `••••••••`, `7K4P9`) | ✅ | Valores iniciales `""` en los 5 campos con placeholders exactos; al escribir se actualiza el valor; al navegar y volver quedan vacíos | `components/auth/LoginForm.tsx`, `components/auth/ActivateForm.tsx`: reset de estado en el cleanup de `useLayoutEffect` (Next 16 con `cacheComponents` preservaba los borradores vía `<Activity>`) |
+| Textos, colores, radios, bordes y sombras coinciden con los mockups | ✅ | Comparación visual y computada de desktop y mobile (gradiente `155deg`, radios, bordes, sombras, tipografías Fredoka/Nunito, tamaños y colores). Diferencias intencionales de spec: campos vacíos, checkbox desmarcado, borde de contraseña solo al foco, sin selector de rol | `app/(auth)/activate/page.tsx`: `p-6 sm:p-10` → `p-10` (mockup con 40px a todo ancho); `components/auth/AuthBrandPanel.tsx`: pie con `room.name` |
+| Datos de invitación desde `data/mock.ts`; sin datos hardcodeados | ✅ | `Invitation` e `invitation` en `data/mock.ts`; `InviteCard` consume `invitation`; `Brand` y el panel de marca usan `room.name` | `components/auth/AuthBrandPanel.tsx` |
+| Nombres en inglés; copy visible en español | ✅ | Archivos, componentes, tipos y variables en inglés; copy visible en español | — |
+| `npm run lint` y `npx tsc --noEmit` pasan | ✅ | Ambos con exit 0; `npm run build` exit 0 (`/login` y `/activate` prerenderizadas) | — |
+| Nada de `references/` se importa desde `app/` ni se modifica | ✅ | Grep sin coincidencias en `app/` y `components/`; `git status` sin cambios en `references/` | — |
+
+### Observaciones
+
+- **Lint:** 4 warnings preexistentes en `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` (archivo ajeno a la app, ignorado por git). `npx eslint app components` pasa sin salida.
+- **Next.js 16:** `cacheComponents: true` preserva el estado de las rutas con `<Activity>`; se contrastó con `node_modules/next/dist/docs/app/guides/preserving-ui-state.md` antes de aplicar el reset. Los route groups `(auth)` y `(app)` con layouts propios están soportados.
+- **Artefactos:** `.playwright-mcp/spec-03-auth/` (`screens/`, `mockup/`, `snapshots/`, `console/`; `compare/` creada vacía). Los mockups se renderizaron con un servidor estático temporal ya detenido. Los screenshots en dev muestran el badge "N" de Next Dev Tools, ausente en producción.
+- **Fuera de alcance:** sin auth real, validaciones, estados de carga ni accesos a `/login` desde el feed o la sidebar.
+- **Observación de accesibilidad (no bloqueante):** "¿Olvidaste tu contraseña?" es un `<span>` con `cursor-pointer`, inerte según spec; no es enfocable por teclado.

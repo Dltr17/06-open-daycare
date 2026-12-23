@@ -1,3 +1,4 @@
+import { room } from "@/data/mock";
 import { SunIcon } from "@/components/ui/icons";
 
 export function AuthBrandPanel() {
@@ -28,7 +29,7 @@ export function AuthBrandPanel() {
       </div>
 
       <div className="relative text-[14px] text-white/90">
-        🌿 Guardería Sala Soles
+        🌿 Guardería {room.name}
       </div>
     </div>
   );
