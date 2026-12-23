@@ -39,11 +39,6 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
   const [allergyDraft, setAllergyDraft] = useState("");
   const [medicalNotes, setMedicalNotes] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [todayIsoDate, setTodayIsoDate] = useState("");
-
-  useEffect(() => {
-    setTodayIsoDate(getTodayIsoDate());
-  }, []);
 
   function resetForm() {
     setName("");
@@ -62,6 +57,7 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
     }
 
     resetForm();
+    birthDateInputRef.current?.setAttribute("max", getTodayIsoDate());
     triggerRef.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -126,6 +122,33 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
     }
   }
 
+  function handleDialogKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== "Tab") {
+      return;
+    }
+
+    const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    if (!focusables || focusables.length === 0) {
+      return;
+    }
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (
+      event.shiftKey &&
+      (document.activeElement === first ||
+        document.activeElement === dialogRef.current)
+    ) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -184,6 +207,7 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
         event.preventDefault();
         onClose();
       }}
+      onKeyDown={handleDialogKeyDown}
       onClick={(event) => {
         if (event.target === dialogRef.current) {
           onClose();
@@ -249,7 +273,6 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
                 id="child-birth-date"
                 ref={birthDateInputRef}
                 type="date"
-                max={todayIsoDate || undefined}
                 value={birthDate}
                 onChange={(event) => {
                   setBirthDate(event.target.value);
