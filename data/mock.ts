@@ -31,6 +31,12 @@ export interface Room {
   dateLabel: string;
 }
 
+export interface Invitation {
+  childName: string;
+  initial: string;
+  roomName: string;
+}
+
 export type AvatarTone = "sky" | "rose" | "mint" | "sun" | "lilac";
 
 export type ParentStatus = "active" | "pending";
@@ -236,6 +242,12 @@ export const room: Room = {
   shortName: "Soles",
   children: children.length,
   dateLabel: "martes 17 jun",
+};
+
+export const invitation: Invitation = {
+  childName: "Mateo",
+  initial: "M",
+  roomName: "Sala Soles",
 };
 
 export const currentUser: CurrentUser = {
