@@ -1,16 +1,8 @@
-import { currentUser, navItems } from "@/data/mock";
+import { Suspense } from "react";
+import { currentUser } from "@/data/mock";
 import { Brand } from "./Brand";
-import {
-  BellIcon,
-  ChildrenIcon,
-  CloseIcon,
-  HomeIcon,
-  LogoutIcon,
-  PlusIcon,
-  UserIcon,
-} from "./icons";
-
-const navIcons = [HomeIcon, ChildrenIcon, BellIcon, UserIcon];
+import { NavLinks, NavLinksFallback } from "./NavLinks";
+import { CloseIcon, LogoutIcon, PlusIcon } from "./icons";
 
 interface SidebarContentProps {
   onClose?: () => void;
@@ -43,26 +35,9 @@ export function SidebarContent({ onClose }: SidebarContentProps) {
         Nueva publicación
       </a>
 
-      <nav className="flex flex-1 flex-col gap-1">
-        {navItems.map((item, index) => {
-          const Icon = navIcons[index] ?? HomeIcon;
-
-          return (
-            <a
-              key={item.label}
-              href="#"
-              className={`flex items-center gap-3 rounded-[12px] px-3 py-[11px] text-[14.5px] ${
-                item.active
-                  ? "bg-nav-active font-extrabold text-accent"
-                  : "bg-transparent font-semibold text-nav"
-              }`}
-            >
-              <Icon />
-              {item.label}
-            </a>
-          );
-        })}
-      </nav>
+      <Suspense fallback={<NavLinksFallback />}>
+        <NavLinks />
+      </Suspense>
 
       <div className="mt-2.5 border-t border-line pt-3.5">
         <div className="flex items-center gap-[11px] px-2 py-1.5">
