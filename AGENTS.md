@@ -64,3 +64,6 @@ Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `
 ## MCPs
 - Playwright screenshots y cualquier cosa relacionada con Playwright tiene que estar en la carpeta .playwright-mcp (ya está gitignoreada).
 - Context 7: usaremos este MCP para traer la documentación actualizada del framework. 
+
+## Reglas de código
+- Usar código limpio, nombres, funciones, variables y demás en inglés
