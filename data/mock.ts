@@ -1,4 +1,11 @@
-export type PostKind = "achievement" | "activity" | "announcement";
+export type PostKind =
+  | "meal"
+  | "nap"
+  | "activity"
+  | "achievement"
+  | "encouragement"
+  | "photo"
+  | "announcement";
 
 export interface Post {
   id: string;
@@ -11,7 +18,22 @@ export interface Post {
   likes: number;
   comments: number;
   photoLabel?: string;
+  photoCount?: number; // solo publicaciones creadas en la sesión
 }
+
+export const POST_KIND_OPTIONS: Array<{
+  kind: PostKind;
+  label: string;
+  chipClassName: string;
+}> = [
+  { kind: "meal", label: "Comida", chipClassName: "bg-[#9A7B1E] text-white" },
+  { kind: "nap", label: "Siesta", chipClassName: "bg-[#E7DCF6] text-[#7B5FC0]" },
+  { kind: "activity", label: "Actividad", chipClassName: "bg-[#2E89A6] text-white" },
+  { kind: "achievement", label: "Logro", chipClassName: "bg-[#CFEBD8] text-[#3E9B6C]" },
+  { kind: "encouragement", label: "Ánimo", chipClassName: "bg-[#F9D2DE] text-[#C56486]" },
+  { kind: "photo", label: "Foto", chipClassName: "bg-[#FBD8CC] text-[#D9684A]" },
+  { kind: "announcement", label: "Anuncio", chipClassName: "bg-[#CCD8F4] text-[#4E72C8]" },
+];
 
 export interface NavItem {
   label: string;

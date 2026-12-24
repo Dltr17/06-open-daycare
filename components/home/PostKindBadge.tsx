@@ -7,6 +7,16 @@ interface BadgeStyle {
 }
 
 const badgeStyles: Record<PostKind, BadgeStyle> = {
+  meal: {
+    label: "COMIDA",
+    className: "bg-[#9A7B1E] text-white",
+    dotClassName: "bg-white",
+  },
+  nap: {
+    label: "SIESTA",
+    className: "bg-[#E7DCF6] text-[#7B5FC0]",
+    dotClassName: "bg-[#7B5FC0]",
+  },
   achievement: {
     label: "LOGRO",
     className: "bg-achievement-bg text-achievement-ink",
@@ -16,6 +26,16 @@ const badgeStyles: Record<PostKind, BadgeStyle> = {
     label: "ACTIVIDAD",
     className: "bg-activity-bg text-activity-ink",
     dotClassName: "bg-activity-ink",
+  },
+  encouragement: {
+    label: "ÁNIMO",
+    className: "bg-[#F9D2DE] text-[#C56486]",
+    dotClassName: "bg-[#C56486]",
+  },
+  photo: {
+    label: "FOTO",
+    className: "bg-[#FBD8CC] text-[#D9684A]",
+    dotClassName: "bg-[#D9684A]",
   },
   announcement: {
     label: "ANUNCIO",
