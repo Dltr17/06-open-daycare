@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ChildrenProvider } from "@/components/kids/ChildrenProvider";
 import { MobileTopBar } from "@/components/ui/MobileTopBar";
 import { Sidebar } from "@/components/ui/Sidebar";
 
@@ -13,7 +14,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <MobileTopBar />
         <main className="min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto">
-          {children}
+          <ChildrenProvider>{children}</ChildrenProvider>
         </main>
       </div>
     </div>
