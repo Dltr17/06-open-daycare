@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { currentUser } from "@/data/mock";
+import { NewPostButton } from "@/components/home/NewPostButton";
 import { Brand } from "./Brand";
 import { NavLinks, NavLinksFallback } from "./NavLinks";
-import { CloseIcon, LogoutIcon, PlusIcon } from "./icons";
+import { CloseIcon, LogoutIcon } from "./icons";
 
 interface SidebarContentProps {
   onClose?: () => void;
@@ -28,13 +29,7 @@ export function SidebarContent({ onClose }: SidebarContentProps) {
         ) : null}
       </div>
 
-      <a
-        href="#"
-        className="mb-[18px] flex w-full items-center justify-center gap-2 rounded-[14px] bg-[linear-gradient(180deg,#F4977E,#EE8164)] p-3 text-[14.5px] font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(238,129,100,0.75)]"
-      >
-        <PlusIcon />
-        Nueva publicación
-      </a>
+      <NewPostButton onBeforeOpen={onClose} />
 
       <Suspense fallback={<NavLinksFallback />}>
         <NavLinks />
