@@ -1,6 +1,6 @@
 # SPEC 04 — Agregar niño: modal en /kids
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02
 > **Fecha:** 2026-12-23
 > **Objetivo:** Implementar el alta de niños desde un modal accesible en `/kids` fiel a `references/pantallas/agregar-nino.dc.html`, con tres salas mock, validación de obligatorios y alta en memoria compartida entre lista y perfil.
