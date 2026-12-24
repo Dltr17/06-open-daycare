@@ -8,20 +8,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { mockPosts, type Post } from "@/data/mock";
+import { useChildren } from "@/components/kids/ChildrenProvider";
 import {
-  currentUser,
-  mockPosts,
-  type Post,
-  type PostKind,
-} from "@/data/mock";
+  buildPost,
+  hasPostValidationErrors,
+  postErrorMessages,
+  validateNewPost,
+  type NewPostInput,
+} from "./postFormat";
 
-export interface NewPostInput {
-  audienceChildIds: string[];
-  wholeRoom: boolean;
-  kind: PostKind;
-  body: string;
-  photoCount: number;
-}
+export type { NewPostInput };
 
 interface PostsStore {
   posts: Post[];
@@ -30,46 +27,27 @@ interface PostsStore {
 
 const PostsContext = createContext<PostsStore | null>(null);
 
-function formatLocalTime(): string {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-}
-
-function nextPostId(existingPosts: Post[]): string {
-  const highest = existingPosts.reduce((max, post) => {
-    const match = /^post-(\d+)$/.exec(post.id);
-    return match ? Math.max(max, Number(match[1])) : max;
-  }, 0);
-  return `post-${highest + 1}`;
-}
-
 export function PostsProvider({ children }: { children: ReactNode }) {
   const [posts, setPosts] = useState<Post[]>(mockPosts);
+  const { children: childrenList } = useChildren();
 
   const addPost = useCallback(
     (input: NewPostInput) => {
-      const created: Post = {
-        id: nextPostId(posts),
-        kind: input.kind,
-        author: currentUser.name,
-        initial: currentUser.initial,
-        time: formatLocalTime(),
-        audience: input.wholeRoom ? "toda la sala" : "",
-        body: input.body.trim().replace(/\s+/g, " "),
-        likes: 0,
-        comments: 0,
-        ...(input.photoCount > 0
-          ? {
-              photoLabel: `Foto · ${input.photoCount} ${input.photoCount === 1 ? "imagen adjunta" : "imágenes adjuntas"}`,
-              photoCount: input.photoCount,
-            }
-          : {}),
-      };
+      const errors = validateNewPost(input);
+      if (hasPostValidationErrors(errors)) {
+        throw new Error(
+          errors.audience ??
+            errors.kind ??
+            errors.body ??
+            postErrorMessages.audience,
+        );
+      }
 
+      const created = buildPost(input, posts, childrenList);
       setPosts((current) => [created, ...current]);
       return created;
     },
-    [posts],
+    [posts, childrenList],
   );
 
   const value = useMemo(() => ({ posts, addPost }), [posts, addPost]);
