@@ -1,6 +1,6 @@
 # SPEC 06 — Crear publicación: modal en el feed
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02
 > **Fecha:** 2026-12-24
 > **Objetivo:** Implementar el modal «Nueva publicación» sobre `/` fiel a `references/pantallas/crear-publicacion.dc.html`, con alta de publicaciones en memoria en el feed.

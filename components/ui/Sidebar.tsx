@@ -8,9 +8,18 @@ import { CloseIcon, LogoutIcon } from "./icons";
 
 interface SidebarContentProps {
   onClose?: () => void;
+  onNewPostOpen?: () => void;
 }
 
-export function SidebarContent({ onClose }: SidebarContentProps) {
+export function SidebarContent({ onClose, onNewPostOpen }: SidebarContentProps) {
+  const handleBeforeOpen =
+    onClose || onNewPostOpen
+      ? () => {
+          onNewPostOpen?.();
+          onClose?.();
+        }
+      : undefined;
+
   return (
     <>
       <div className="flex items-center px-2 pt-1 pb-[22px]">
@@ -29,7 +38,7 @@ export function SidebarContent({ onClose }: SidebarContentProps) {
         ) : null}
       </div>
 
-      <NewPostButton onBeforeOpen={onClose} />
+      <NewPostButton onBeforeOpen={handleBeforeOpen} />
 
       <Suspense fallback={<NavLinksFallback />}>
         <NavLinks />
