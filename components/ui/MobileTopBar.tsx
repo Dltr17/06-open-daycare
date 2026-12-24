@@ -1,13 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { currentUser } from "@/data/mock";
+import { useSubscribeToCreatePostClose } from "@/components/home/PostComposerProvider";
 import { Brand } from "./Brand";
 import { MobileDrawer } from "./MobileDrawer";
 import { MenuIcon } from "./icons";
 
 export function MobileTopBar() {
   const [open, setOpen] = useState(false);
+  const subscribeToCreatePostClose = useSubscribeToCreatePostClose();
+  const shouldReopenDrawerRef = useRef(false);
+  const shouldFocusNewPostRef = useRef(false);
+
+  useEffect(
+    () =>
+      subscribeToCreatePostClose(() => {
+        if (!shouldReopenDrawerRef.current) {
+          return;
+        }
+        shouldReopenDrawerRef.current = false;
+        shouldFocusNewPostRef.current = true;
+        setOpen(true);
+      }),
+    [subscribeToCreatePostClose],
+  );
+
+  useEffect(() => {
+    if (!open || !shouldFocusNewPostRef.current) {
+      return;
+    }
+    shouldFocusNewPostRef.current = false;
+    const newPostButton = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("#mobile-drawer button"),
+    ).find((button) => button.textContent?.includes("Nueva publicación"));
+    newPostButton?.focus();
+  }, [open]);
 
   return (
     <>
@@ -27,7 +55,13 @@ export function MobileTopBar() {
           {currentUser.initial}
         </div>
       </header>
-      <MobileDrawer open={open} onClose={() => setOpen(false)} />
+      <MobileDrawer
+        open={open}
+        onClose={() => setOpen(false)}
+        onNewPostOpen={() => {
+          shouldReopenDrawerRef.current = true;
+        }}
+      />
     </>
   );
 }

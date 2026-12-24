@@ -6,9 +6,14 @@ import { SidebarContent } from "./Sidebar";
 interface MobileDrawerProps {
   open: boolean;
   onClose: () => void;
+  onNewPostOpen?: () => void;
 }
 
-export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
+export function MobileDrawer({
+  open,
+  onClose,
+  onNewPostOpen,
+}: MobileDrawerProps) {
   useEffect(() => {
     if (!open) {
       return;
@@ -49,7 +54,7 @@ export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
         aria-label="Navegación"
         className="absolute inset-y-0 left-0 flex w-[280px] max-w-[85vw] flex-col bg-surface px-4 py-6 shadow-[0_20px_50px_-20px_rgba(63,54,46,0.45)]"
       >
-        <SidebarContent onClose={onClose} />
+        <SidebarContent onClose={onClose} onNewPostOpen={onNewPostOpen} />
       </div>
     </div>
   );
