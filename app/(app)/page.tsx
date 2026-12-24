@@ -1,8 +1,7 @@
 import { ComposerCard } from "@/components/home/ComposerCard";
+import { FeedPosts } from "@/components/home/FeedPosts";
 import { PageHeader } from "@/components/home/PageHeader";
-import { PostCard } from "@/components/home/PostCard";
 import { SectionDivider } from "@/components/home/SectionDivider";
-import { mockPosts } from "@/data/mock";
 
 export default function Home() {
   return (
@@ -10,11 +9,7 @@ export default function Home() {
       <PageHeader />
       <ComposerCard />
       <SectionDivider label="PUBLICADO HOY" />
-      <div className="flex flex-col gap-4">
-        {mockPosts.map((post) => (
-          <PostCard key={post.id} post={post} />
-        ))}
-      </div>
+      <FeedPosts />
     </div>
   );
 }
