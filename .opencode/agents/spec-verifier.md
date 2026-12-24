@@ -1,6 +1,6 @@
 ---
 description: Verifica los criterios de aceptación de una spec, arregla lo que impide cumplirlos (lint, tipos, visuales) y marca el checklist con evidencia.
-mode: all
+mode: subagent
 model: opencode/deepseek-v4.1-flash-free
 permissions:
   - action: subagent
