@@ -20,7 +20,9 @@ type FieldName = "name" | "birthDate" | "roomId";
 type FieldErrors = Partial<Record<FieldName, string>>;
 
 const inputClassName =
-  "w-full rounded-[14px] border-[1.5px] border-[#EADFD0] bg-white px-4 py-[13px] text-[15px] text-ink placeholder:text-[#B6A99B] focus:border-[#F2A78E] focus:outline-none";
+  "w-full rounded-[14px] border-[1.5px] border-[#EADFD0] bg-white px-4 py-[13px] text-[15px] text-ink placeholder:text-[#B6A99B] focus:outline-none";
+const validFocusClassName = "focus:border-[#F2A78E]";
+const invalidInputClassName = "border-accent focus:border-accent";
 const labelClassName =
   "mb-2 block text-[12px] font-extrabold tracking-[0.7px] text-[#94887B]";
 const errorClassName = "mt-1.5 text-[12.5px] font-bold text-accent";
@@ -255,7 +257,7 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
               placeholder="Ej. Martina López"
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? "child-name-error" : undefined}
-              className={`${inputClassName} ${errors.name ? "border-accent" : ""}`}
+              className={`${inputClassName} ${errors.name ? invalidInputClassName : validFocusClassName}`}
             />
             {errors.name ? (
               <p id="child-name-error" className={errorClassName}>
@@ -282,7 +284,7 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
                 aria-describedby={
                   errors.birthDate ? "child-birth-date-error" : undefined
                 }
-                className={`${inputClassName} ${errors.birthDate ? "border-accent" : ""}`}
+                className={`${inputClassName} ${errors.birthDate ? invalidInputClassName : validFocusClassName}`}
               />
               {errors.birthDate ? (
                 <p id="child-birth-date-error" className={errorClassName}>
@@ -308,7 +310,7 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
                   aria-describedby={
                     errors.roomId ? "child-room-error" : undefined
                   }
-                  className={`${inputClassName} appearance-none pr-10 font-bold ${roomId ? "text-ink" : "text-[#B6A99B]"} ${errors.roomId ? "border-accent" : ""}`}
+                  className={`${inputClassName} appearance-none pr-10 font-bold ${roomId ? "text-ink" : "text-[#B6A99B]"} ${errors.roomId ? invalidInputClassName : validFocusClassName}`}
                 >
                   <option value="">Elegí una sala</option>
                   {rooms.map((room) => (
