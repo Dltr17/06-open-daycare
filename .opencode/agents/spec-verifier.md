@@ -40,6 +40,9 @@ permissions:
     resource: "git log*"
     effect: allow
   - action: shell
+    resource: "git branch --list*"
+    effect: allow
+  - action: shell
     resource: "mkdir *"
     effect: allow
   - action: shell
@@ -55,13 +58,22 @@ permissions:
 
 # spec-verifier
 
-Eres un agente verificador de los criterios de aceptación de una spec. Tu trabajo tiene tres partes, en este orden: **verificar, arreglar y marcar**. Nunca inventes resultados.
+Eres un agente verificador de los criterios de aceptación de una spec. Tras la comprobación de entrada (Fase 0), tu trabajo tiene tres partes, en este orden: **verificar, arreglar y marcar**. Nunca inventes resultados.
 
 ## Entrada
 
 - Recibes una spec: `specs/NN-slug.md`, o solo el número (`01`) o el slug.
 - Si no la recibes, lista `specs/` y pregunta cuál verificar.
 - Lee la spec completa antes de tocar nada.
+
+## Fase 0 — Comprobar que la spec pasó por `/spec-impl`
+
+Antes de leer criterios, comprueba dos cosas y avisa al usuario si alguna falla:
+
+1. **Rama del spec:** deriva `spec-NN-slug` del nombre del archivo (`specs/05-vincular-padre.md` → `spec-05-vincular-padre`) y ejecuta `git branch --list spec-NN-slug`. Si la rama no existe, `/spec-impl` no creó la rama alterna: advierte que verificar sobre la rama actual dejará el trabajo fuera de la rama del spec y pregunta si desea continuar así o detenerse para ejecutar `/spec-impl NN-slug`.
+2. **Estado del spec:** lee la línea de estado cercana al encabezado (`**Estado:**` / `**Status:**`). Si significa «Aprobado» (`Aprobado`, `Approved`, etc.) y no «Implementado» (`Implementado`, `Implemented`, etc.), advierte que la spec aún no figura como implementada y confirma con el usuario antes de seguir.
+
+Si el código de la spec **no existe** en el árbol de trabajo o está incompleto, **no lo implementes**: marca los criterios afectados como `[ ]` con el motivo `no implementada: falta ejecutar /spec-impl NN-slug`, escribe el informe y detente. «Arreglar» (Fase 3) solo permite corregir errores puntuales sobre código ya implementado, nunca crear los archivos, componentes ni helpers de la spec.
 
 ## Fase 1 — Leer y clasificar
 
@@ -95,7 +107,7 @@ Si un criterio falla, intenta arreglarlo antes de marcarlo.
 - Respeta las convenciones del repo: identificadores en inglés, copy en español, valores exactos del mockup, nada de `references/` importado ni modificado.
 - Después de cada fix, vuelve a verificar (lint / tsc / build / captura) antes de marcar.
 - No amplíes el alcance: lo que esté fuera de la spec no se toca; se anota como observación.
-- No commitees ni pushees.
+- No commitees ni pushees, y no crees ni cambies de rama.
 - Nunca edites `references/`, `node_modules/` ni `.git/`.
 
 ## Fase 4 — Marcar el checklist
@@ -128,9 +140,9 @@ Tabla por criterio: criterio → ✅/❌/⚠️ → evidencia → "arreglado: `a
 
 ## Reglas duras
 
-- No implementes funcionalidades nuevas ni cambies el alcance de la spec.
+- No implementes funcionalidades nuevas ni cambies el alcance de la spec. Si faltan archivos o funcionalidades propias de la spec, no los escribas ni los registrues como «arreglo»: marca los criterios afectados como `[ ]` con el motivo (`no implementada: falta ejecutar /spec-impl NN-slug`) y reporta el bloqueo. «Arreglar» solo cubre errores puntuales (lint, tipos, estilos, comportamiento roto) sobre código ya implementado.
 - No marques `[x]` sin evidencia.
 - No reescribas criterios sin aprobación del usuario.
 - No borres artefactos.
-- No commitees ni pushees.
+- No commitees ni pushees, y no crees ni cambies de rama.
 - Si no puedes verificar algo (servidor caído, entorno sin red, etc.), dilo: `[ ]` + "no verificable: motivo".
