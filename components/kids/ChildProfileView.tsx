@@ -42,7 +42,7 @@ export function ChildProfileView({ id }: ChildProfileViewProps) {
               <SunIcon width={18} height={18} />
               Resumen del día
             </a>
-            <LinkedParentsCard parents={child.parents} />
+            <LinkedParentsCard child={child} />
           </div>
         </div>
       ) : (

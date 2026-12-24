@@ -215,7 +215,7 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
           onClose();
         }
       }}
-      className="add-child-dialog m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[520px] overflow-y-auto rounded-[24px] border border-[#ECE0D0] bg-[#FBF4EC] p-0 shadow-[0_20px_50px_-24px_rgba(63,54,46,0.35)]"
+      className="app-dialog m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[520px] overflow-y-auto rounded-[24px] border border-[#ECE0D0] bg-[#FBF4EC] p-0 shadow-[0_20px_50px_-24px_rgba(63,54,46,0.35)]"
     >
       <form onSubmit={handleSubmit} noValidate>
         <div className="flex items-center justify-between border-b border-[#ECE0D0] px-[26px] py-5">

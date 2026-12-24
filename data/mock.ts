@@ -44,6 +44,12 @@ export type AvatarTone = "sky" | "rose" | "mint" | "sun" | "lilac";
 
 export type ParentStatus = "active" | "pending";
 
+export type ParentRelation = "Mamá" | "Papá" | "Tutor/a";
+
+export const INVITATION_CODE = "7K4P9";
+
+export const MAX_PARENTS_PER_CHILD = 4;
+
 export interface LinkedParent {
   id: string;
   name: string;
@@ -51,6 +57,8 @@ export interface LinkedParent {
   relation: string;
   status: ParentStatus;
   avatarTone: AvatarTone;
+  email?: string;
+  invitationCode?: string;
 }
 
 export interface Child {

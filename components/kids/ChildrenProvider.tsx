@@ -8,7 +8,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { children as mockChildren, type Child, type RoomId } from "@/data/mock";
+import {
+  children as mockChildren,
+  type Child,
+  type LinkedParent,
+  type ParentRelation,
+  type RoomId,
+} from "@/data/mock";
 import {
   buildChildId,
   calculateAge,
@@ -17,6 +23,12 @@ import {
   nextAvatarTone,
   normalizeAllergyTags,
 } from "./childFormat";
+import {
+  buildInvitedParent,
+  hasValidationErrors,
+  parentErrorMessages,
+  validateParentInvitation,
+} from "./parentFormat";
 
 export interface NewChildInput {
   name: string;
@@ -26,10 +38,18 @@ export interface NewChildInput {
   medicalNotes: string;
 }
 
+export interface NewParentInvitation {
+  childId: string;
+  name: string;
+  email: string;
+  relation: ParentRelation;
+}
+
 interface ChildrenStore {
   children: Child[];
   addChild: (input: NewChildInput) => Child;
   getChild: (id: string) => Child | undefined;
+  inviteParent: (input: NewParentInvitation) => LinkedParent;
 }
 
 const ChildrenContext = createContext<ChildrenStore | null>(null);
@@ -70,9 +90,49 @@ export function ChildrenProvider({ children }: { children: ReactNode }) {
     [items],
   );
 
+  const inviteParent = useCallback(
+    (input: NewParentInvitation) => {
+      const child = items.find((item) => item.id === input.childId);
+      if (!child) {
+        throw new Error("Child not found");
+      }
+
+      const errors = validateParentInvitation(child, {
+        name: input.name,
+        email: input.email,
+      });
+      if (hasValidationErrors(errors)) {
+        throw new Error(
+          errors.name ??
+            errors.email ??
+            errors.form ??
+            parentErrorMessages.nameRequired,
+        );
+      }
+
+      const existingParents = items.flatMap((item) => item.parents);
+      const invitedParent = buildInvitedParent(child, existingParents, {
+        name: input.name,
+        email: input.email,
+        relation: input.relation,
+      });
+
+      setItems((current) =>
+        current.map((item) =>
+          item.id === child.id
+            ? { ...item, parents: [...item.parents, invitedParent] }
+            : item,
+        ),
+      );
+
+      return invitedParent;
+    },
+    [items],
+  );
+
   const value = useMemo(
-    () => ({ children: items, addChild, getChild }),
-    [items, addChild, getChild],
+    () => ({ children: items, addChild, getChild, inviteParent }),
+    [items, addChild, getChild, inviteParent],
   );
 
   return (
