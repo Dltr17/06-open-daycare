@@ -56,7 +56,7 @@
   }
 }
 
-dialog.add-child-dialog::backdrop {
+dialog.app-dialog::backdrop {
   background: rgba(63, 54, 46, 0.45);
 }
 
