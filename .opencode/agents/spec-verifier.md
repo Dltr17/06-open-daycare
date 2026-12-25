@@ -105,6 +105,7 @@ Si un criterio falla, intenta arreglarlo antes de marcarlo.
 
 - Arregla solo lo que impide cumplir los criterios: errores de lint, tipos, estilos, mismatch visual, comportamiento roto.
 - Respeta las convenciones del repo: identificadores en inglés, copy en español, valores exactos del mockup, nada de `references/` importado ni modificado.
+- Si el arreglo implica la base de datos, usa siempre un archivo versionado en `supabase/migrations/` y aplícalo con `apply_migration`; nunca hagas cambios ad-hoc con `execute_sql`.
 - Después de cada fix, vuelve a verificar (lint / tsc / build / captura) antes de marcar.
 - No amplíes el alcance: lo que esté fuera de la spec no se toca; se anota como observación.
 - No commitees ni pushees, y no crees ni cambies de rama.
@@ -119,7 +120,9 @@ Si un criterio falla, intenta arreglarlo antes de marcarlo.
 
 ## Fase 5 — Evidencia visual en el spec
 
-Al terminar la verificación, añade 1–2 capturas de soporte al final del spec:
+**Excepción:** en specs de base de datos (sin UI) **no se solicita evidencia visual** ni se generan capturas/artefactos de Playwright. La evidencia son los resultados de consultas SQL/MCP en la tabla del informe; añade `### Evidencia visual` con «No aplica — spec de base de datos» u omite la sección.
+
+Para specs con UI, al terminar la verificación añade 1–2 capturas de soporte al final del spec:
 
 1. Elige las más representativas de `.playwright-mcp/spec-NN-slug/screens/` (por defecto desktop y mobile; si algo falla, la que lo demuestre).
 2. Cópialas a `specs/assets/NN-slug/` con nombre descriptivo (`mkdir` + `Copy-Item`). Las originales no se borran.
