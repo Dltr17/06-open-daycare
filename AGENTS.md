@@ -39,7 +39,7 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 
 ## Project
 
-Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `references/`. The feed home (`/`) is implemented with mock data; there is no auth, database, or real routes yet. No tests and no CI.
+Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `references/`. The feed home (`/`) is implemented with mock data; there is no auth, database, or real routes yet. No tests and no CI. Supabase is the planned backend (Auth, Postgres, Storage), with its MCP server, skills and DB schema reference already configured — see "Supabase" and "Skills" below.
 
 - `app/`: routes, layout and global styles (`app/page.tsx` is the feed home).
 - `components/ui/`: shared shell (Sidebar, MobileTopBar, MobileDrawer, Brand, icons).
@@ -81,7 +81,27 @@ Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `
 
 - `spec-verifier` (`.opencode/agents/spec-verifier.md`): verifies a spec's acceptance criteria, fixes what blocks them (lint, types, visual mismatches, broken behavior) and marks the checklist with real evidence. It writes the verification report and visual evidence into the spec itself, never commits or pushes, and never edits `references/`, `node_modules/` or `.git/`.
 
+## Supabase
+
+Supabase is the planned backend, but none of it is implemented in the app yet — the UI still runs on `data/mock.ts`.
+
+- The Supabase MCP server is configured globally in `~/.config/opencode/opencode.jsonc` (not in the project's `opencode.json`): `mcp.servers.supabase` is a remote server at `https://mcp.supabase.com/mcp`, scoped to `project_ref=ogrnzotniyxrlklzswnt` with the `docs,account,database,debugging,development,functions,branching,feedback,notebooks` features. Its tools are called through `execute` under `tools["supabase"]`. Authentication is OAuth 2.1 (browser flow); CI and scripts need a scoped personal access token.
+- MCP usage rules: inspect existing tables before any schema change; when debugging, start with the project's issues and logs (security, performance, health) before making changes; look up the project's API URL and publishable keys in the MCP tools when configuring client-side integrations. SQL runs on the project's database server — never read server-side files or run OS commands via SQL.
+- The DB design lives in the `docs` project reference (wired in `opencode.json`): `../07-DB-Schema/opendaycare-database-schema.md`. It is a dictionary of tables, columns, enums and relationships — **reference only, not implemented in the database**. Everything persisted (enums, tags, codes) is in English; visible labels are translated to Spanish in the UI. `users.id` mirrors `auth.users(id)` from Supabase Auth; don't duplicate `email` or `password_hash`.
+- There is no `supabase/` folder, local stack or `.mcp.json` in the repo yet, so MCP schema changes go directly to the remote project: apply migrations carefully and prefer local development/testing first. Discover CLI commands with `supabase --help` (never guess them) and create migrations with `supabase migration new <name>`.
+- Env vars: `.env` is gitignored and holds `SUPABASE_DB_PASSWORD`; `.env.template` is the committed, secret-free template (allowed by `!.env.template` in `.gitignore`). Never commit secrets, never expose `service_role`/secret keys in client code (`NEXT_PUBLIC_` reaches the browser) and use publishable keys for the frontend.
+- For every Supabase or Postgres task, load the `supabase` and `supabase-postgres-best-practices` skills described below.
+
+## Skills
+
+Skills live in `.agents/skills/` and are pinned in `skills-lock.json` (source, commit and hash). Do not hand-edit skill files; add or update them with the skills CLI (e.g. `npx skills add supabase/agent-skills`) so the lockfile stays in sync.
+
+- `spec`, `spec-impl` — from `Klerith/fernando-skills`, the spec-driven workflow described in "Spec workflow".
+- `supabase` — from `supabase/agent-skills` (v0.1.2, commit `c9be0e9`). Load it for ANY task involving Supabase (Database, Auth, RLS, Storage, Edge Functions, SSR clients, CLI/MCP, debugging). Check `https://supabase.com/changelog.md` and current docs first, verify changes with a test query, run its security checklist (RLS on exposed schemas, `TO` clause instead of `auth.role()`, `SECURITY DEFINER` traps, never expose `service_role`) and read `references/skill-feedback.md` when its guidance was wrong or incomplete.
+- `supabase-postgres-best-practices` — from `supabase/agent-skills` (v1.1.1, commit `c9be0e9`). Load it BEFORE writing or changing anything that lives in Postgres (tables/columns, schema design, migrations, RLS policies, indexes, triggers, functions, SQL) and when diagnosing slow queries, locking, timeouts or rows visible to the wrong user. Rules are in `references/*.md`, grouped into 8 priority categories (`query-`, `conn-`, `security-`, `schema-`, `lock-`, `data-`, `monitor-`, `advanced-`).
+
 ## MCPs
+- Supabase MCP: configurado globalmente en `~/.config/opencode/opencode.jsonc` y disponible en `tools["supabase"]` vía `execute` (ver la sección "Supabase").
 - Playwright MCP está configurado en `opencode.json`. Las capturas y cualquier cosa relacionada con Playwright tienen que estar en la carpeta `.playwright-mcp` (ya está gitignoreada).
   - Cada spec guarda sus artefactos en `.playwright-mcp/spec-NN-slug/` con las subcarpetas `screens/`, `mockup/`, `compare/`, `snapshots/` y `console/`.
   - Los nombres de las capturas incluyen viewport y estado: `feed-desktop-1440.png`, `drawer-mobile-390.png`.

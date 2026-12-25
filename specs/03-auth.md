@@ -1,6 +1,6 @@
 # SPEC 03 — Autenticación: inicio de sesión (/login) y activación de cuenta (/activate)
 
-> **Estado:** Aprobado
+> **Estado:** Implementado. 
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-23
 > **Objetivo:** Replicar `login.dc.html` en `/login` y `activar-cuenta.dc.html` en `/activate` con datos ficticios, un único login sin selector Personal/Familia y sin autenticación real.
