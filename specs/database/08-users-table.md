@@ -10,7 +10,7 @@
 **In:**
 
 - Enums `public.user_role` (`staff`, `parent`, `admin`) y `public.user_status` (`pending`, `active`).
-- Tabla `public.users` según `../07-DB-Schema/opendaycare-database-schema.md`: `id` FK → `auth.users(id) ON DELETE CASCADE`, `daycare_id` FK → `daycares(id)` NOT NULL (muchos usuarios por guardería, un usuario por guardería), `role`, `status`, `full_name`, `avatar_url`, `notify_on_post`, `daily_summary_enabled`, `created_at`, `updated_at`.
+- Tabla `public.users` según `../../../07-DB-Schema/opendaycare-database-schema.md`: `id` FK → `auth.users(id) ON DELETE CASCADE`, `daycare_id` FK → `daycares(id)` NOT NULL (muchos usuarios por guardería, un usuario por guardería), `role`, `status`, `full_name`, `avatar_url`, `notify_on_post`, `daily_summary_enabled`, `created_at`, `updated_at`.
 - Trigger `AFTER INSERT` en `auth.users` (`SECURITY DEFINER`) que crea la fila en `public.users` leyendo `daycare_id`, `role` y `full_name` de `raw_user_meta_data`.
 - Trigger `BEFORE UPDATE` para mantener `updated_at`.
 - RLS habilitado en `public.users` con política de `SELECT` para `authenticated` restringida a los usuarios de su mismo `daycare_id`, mediante función auxiliar `SECURITY DEFINER` (evita recursión de RLS). Sin políticas de escritura directa.
@@ -88,7 +88,7 @@ Convenciones:
 | 6 | N:1 usuario ↔ guardería | ✅ | En la transacción de prueba convivieron 2 perfiles con el mismo `daycare_id` de Sala Soles (`staff` + `parent`) y otro en Arcoíris; la tabla tiene una sola columna `daycare_id`, por lo que un usuario no puede pertenecer a dos guarderías. |
 | 7 | Aislamiento RLS y bloqueo de escrituras | ✅ | Como `authenticated` con `request.jwt.claim.sub` del staff: `SELECT` devolvió solo los 2 usuarios de Sala Soles (excluyó el de Arcoíris); `INSERT` falló con `42501 new row violates row-level security policy for table "users"`; `UPDATE` y `DELETE` afectaron 0 filas (perfiles intactos). Todo dentro de `BEGIN ... ROLLBACK`. |
 | 8 | Migraciones versionadas y aplicadas | ✅ | `list_migrations`: `20261226175031 002_create_users_table`, `20261226175121 003_seed_staff_user` aplicadas vía `apply_migration`; `md5(statements[1])` remoto coincide con los archivos locales `002_create_users_table.sql` (`f866ddfc6f26797bf21300080272865d`) y `003_seed_staff_user.sql` (`9d7860b2e32017d78c23ac81ce39ffeb`). |
-| 9 | Sin duplicación de email/password ni cambios ajenos | ✅ | `public.users` no tiene columnas `email` ni `password_hash`; `git status --short` muestra solo `specs/08-users-table.md` y las dos migraciones nuevas (más `opencode.json`, modificado previamente). `public.daycares` sigue con 4 filas, `data/mock.ts` y la UI intactos. |
+| 9 | Sin duplicación de email/password ni cambios ajenos | ✅ | `public.users` no tiene columnas `email` ni `password_hash`; `git status --short` muestra solo `specs/database/08-users-table.md` y las dos migraciones nuevas (más `opencode.json`, modificado previamente). `public.daycares` sigue con 4 filas, `data/mock.ts` y la UI intactos. |
 
 **Observaciones (fuera de los criterios, sin cambios):**
 

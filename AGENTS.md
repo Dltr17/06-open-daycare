@@ -39,7 +39,7 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 
 ## Project
 
-Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `references/`. The feed home (`/`) is implemented with mock data; there is no auth, database, or real routes yet. No tests and no CI. Supabase is the planned backend (Auth, Postgres, Storage), with its MCP server, skills and DB schema reference already configured — see "Supabase" and "Skills" below.
+Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `references/`. The UI (feed home `/`, `/kids`, `/login`, `/activate`) runs on mock data; Supabase (Auth, Postgres) is the backend in progress with `public.daycares` and `public.users` already created via migrations. No tests and no CI. Its MCP server, skills and DB schema reference are configured — see "Supabase" and "Skills" below.
 
 - `app/`: routes, layout and global styles (`app/page.tsx` is the feed home).
 - `components/ui/`: shared shell (Sidebar, MobileTopBar, MobileDrawer, Brand, icons).
@@ -52,7 +52,7 @@ Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `
 - Package manager is npm (`package-lock.json`).
 - `npm run dev`, `npm run build`, `npm run lint` (bare `eslint` with the flat config).
 - There is no test suite and no typecheck script: use `npx tsc --noEmit` to typecheck and the Playwright MCP to verify UI behavior.
-- `/verify-spec <spec>`: runs the `spec-verifier` agent on `specs/NN-slug.md` (accepts `01-feed-home`, `01` or `feed-home`); defined in `.opencode/commands/verify-spec.md`.
+- `/verify-spec <spec>`: runs the `spec-verifier` agent on `specs/NN-slug.md` (UI) or `specs/database/NN-slug.md` (database); accepts the full name (`01-feed-home`), the number (`01`) or the slug (`feed-home`); defined in `.opencode/commands/verify-spec.md`.
 
 ## Toolchain quirks
 
@@ -66,14 +66,18 @@ Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `
 
 ## Spec workflow
 
-- Feature work follows the spec-driven workflow in `.agents/skills/spec` and `.agents/skills/spec-impl`.
-- Specs live in `specs/NN-slug.md` (e.g. `specs/01-feed-home.md`); workflow config is in `specs/.spec-config.yml`.
-- Reference screenshots for each spec go in `specs/assets/NN-slug/`.
-- Implementation branches are named `spec-NN-slug`.
-- Verification is part of the workflow: `/verify-spec` runs the `spec-verifier` agent, which verifies, fixes, marks the checklist, writes the `## Informe de verificación` inside the spec (table per criterion with ✅/❌/⚠️, evidence, fixes and observations) plus visual evidence only for specs with UI, and summarizes it in the chat. The spec report is mandatory, even when there are no observations ("Sin observaciones") or no UI.
+- Feature work follows the spec-driven workflow in `.agents/skills/spec` and `.agents/skills/spec-impl`. These skills are pinned in `skills-lock.json` and hardcode `specs/NN-slug.md`, so **this section is the source of truth** for where specs are saved and how they are numbered: when creating or implementing a database-only spec, ignore the skill's `specs/` path and use `specs/database/` instead. Do not hand-edit skill files.
+- **Organization and numbering:**
+  - UI/feature specs: `specs/NN-slug.md` (e.g. `specs/01-feed-home.md`).
+  - Database-only specs (migrations, tables, RLS, seeds, DB roles/functions): `specs/database/NN-slug.md` (e.g. `specs/database/07-daycares-table.md`, `specs/database/08-users-table.md`).
+  - Numbering is **global and shared** across both folders: take the highest existing `NN` in `specs/` and `specs/database/`, add one, zero-padded to two digits. A DB spec after `08` is `09-...`, regardless of folder. Never restart numbering inside `specs/database/`.
+  - Workflow config is in `specs/.spec-config.yml`; implementation branches are named `spec-NN-slug` (no `database/` in the branch name), and cross-spec references use `SPEC NN`.
+  - Reference screenshots for UI specs go in `specs/assets/NN-slug/`. Database-only specs do not produce screenshots or Playwright artifacts.
+  - Relative links inside `specs/database/*.md` are two levels deeper than in `specs/*.md`: use `../../../07-DB-Schema/opendaycare-database-schema.md` (or the `db-schema` project reference) for the DB schema dictionary.
+- Verification is part of the workflow: `/verify-spec` runs the `spec-verifier` agent, which resolves the spec in `specs/` or `specs/database/`, verifies, fixes, marks the checklist, writes the `## Informe de verificación` inside the spec (table per criterion with ✅/❌/⚠️, evidence, fixes and observations) plus visual evidence only for specs with UI, and summarizes it in the chat. The spec report is mandatory, even when there are no observations ("Sin observaciones") or no UI.
 - Every verified spec contains, after `## Criterios de aceptación`:
   - `## Informe de verificación` with the blockquote header (`Fecha`, `Resultado: X/Y criterios cumplidos`, `Arreglos necesarios`), the table `| # | Criterio | Resultado | Evidencia |`, fixes listed with file + what changed, and `**Observaciones (fuera de los criterios, sin cambios):**` (write "Sin observaciones" if none).
-  - `### Evidencia visual` linking 1–2 representative screenshots from `specs/assets/NN-slug/` **only for specs with UI**. For database-only specs, no screenshots or Playwright artifacts are requested: the evidence is the SQL/MCP query output in the report table, and `### Evidencia visual` states "No aplica — spec de base de datos" (or the section is omitted).
+  - `### Evidencia visual` linking 1–2 representative screenshots from `specs/assets/NN-slug/` **only for specs with UI**. For database-only specs in `specs/database/`, no screenshots or Playwright artifacts are requested: the evidence is the SQL/MCP query output in the report table, and `### Evidencia visual` states "No aplica — spec de base de datos" (or the section is omitted).
   - Never rewrite acceptance criteria or other sections; re-verification updates the existing report instead of duplicating it.
 - The chat reply after `/verify-spec` is a summary of the report already written in the spec.
 
@@ -103,7 +107,7 @@ Skills live in `.agents/skills/` and are pinned in `skills-lock.json` (source, c
 ## MCPs
 - Supabase MCP: configurado globalmente en `~/.config/opencode/opencode.jsonc` y disponible en `tools["supabase"]` vía `execute` (ver la sección "Supabase").
 - Playwright MCP está configurado en `opencode.json`. Las capturas y cualquier cosa relacionada con Playwright tienen que estar en la carpeta `.playwright-mcp` (ya está gitignoreada).
-  - Cada spec guarda sus artefactos en `.playwright-mcp/spec-NN-slug/` con las subcarpetas `screens/`, `mockup/`, `compare/`, `snapshots/` y `console/`.
+  - Cada spec con UI guarda sus artefactos en `.playwright-mcp/spec-NN-slug/` con las subcarpetas `screens/`, `mockup/`, `compare/`, `snapshots/` y `console/`; los specs de base de datos no generan artefactos de Playwright.
   - Los nombres de las capturas incluyen viewport y estado: `feed-desktop-1440.png`, `drawer-mobile-390.png`.
   - Nada se borra: lo que ya no aplica se mueve a `.playwright-mcp/archive/`.
   - Al terminar la verificación de una spec, mover sus artefactos a la carpeta correspondiente.
