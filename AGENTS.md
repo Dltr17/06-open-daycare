@@ -39,7 +39,7 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 
 ## Project
 
-Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `references/`. The UI (feed home `/`, `/kids`, `/login`, `/activate`) runs on mock data; Supabase (Auth, Postgres) is the backend in progress with `public.daycares` and `public.users` already created via migrations. No tests and no CI. Its MCP server, skills and DB schema reference are configured — see "Supabase" and "Skills" below.
+Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `references/`. The UI (feed home `/`, `/kids`, `/login`, `/activate`) runs on mock data; Supabase (Auth, Postgres) is the backend in progress with `public.daycares` and `public.users` already created via migrations. App-side database and Auth access uses Supabase's official JS/SSR packages — see "App-side Supabase clients (Next.js)" below. No tests and no CI. Its MCP server, skills and DB schema reference are configured — see "Supabase" and "Skills" below.
 
 - `app/`: routes, layout and global styles (`app/page.tsx` is the feed home).
 - `components/ui/`: shared shell (Sidebar, MobileTopBar, MobileDrawer, Brand, icons).
@@ -95,6 +95,24 @@ Supabase is the backend in progress: the database is managed through versioned m
 - **Always use migrations for every database manipulation.** Any change to schema, tables, columns, RLS policies, indexes, triggers, functions or persisted data must be written as a versioned SQL file in `supabase/migrations/` (create it with the next sequential prefix, e.g. `002_<name>.sql`, or `supabase migration new <name>`) and applied to the remote project via the MCP `apply_migration` tool (or `supabase migration up` locally). Never apply ad-hoc DDL/DML through `execute_sql` or direct queries; `execute_sql` is only for read-only inspection and verification (wrap write tests in a transaction with `ROLLBACK`). There is no local Supabase stack or `.mcp.json` in the repo yet, so migrations go directly to the remote project — apply them carefully and verify with a read query afterwards. Discover CLI commands with `supabase --help` (never guess them).
 - Env vars: `.env` is gitignored and holds `SUPABASE_DB_PASSWORD`; `.env.template` is the committed, secret-free template (allowed by `!.env.template` in `.gitignore`). Never commit secrets, never expose `service_role`/secret keys in client code (`NEXT_PUBLIC_` reaches the browser) and use publishable keys for the frontend.
 - For every Supabase or Postgres task, load the `supabase` and `supabase-postgres-best-practices` skills described below.
+
+### App-side Supabase clients (Next.js)
+
+From the application, all database and Auth interactions go through Supabase's own packages (already declared in `package.json` and pinned in `package-lock.json`) — not direct Postgres connections, raw REST calls, or MCP queries:
+
+- `@supabase/supabase-js`: core Supabase client and types.
+- `@supabase/ssr`: cookie-based session handling for the App Router (`createBrowserClient`, `createServerClient`).
+- Client factories live in `lib/supabase/` (imported via `@/lib/supabase/*`, since there is no `src/` folder):
+  - `client.ts` → `createBrowserClient` for Client Components.
+  - `server.ts` → `async createClient()` using `createServerClient` with `await cookies()` from `next/headers` for Server Components, Server Actions and Route Handlers. Use `getAll`/`setAll` cookie handlers (`get`/`set`/`remove` are deprecated); guard `setAll` with `try/catch` because Server Components cannot write cookies. Calling `cookies()` opts the request out of Next.js data caching (relevant with `cacheComponents: true`).
+  - `proxy.ts` at the repo root (same level as `app/`, Next.js 16's replacement for `middleware.ts`) delegating to `lib/supabase/proxy.ts` → `updateSession(request)`. It creates a `createServerClient` reading `request.cookies` and writing refreshed cookies to both `request.cookies` and `NextResponse.next({ request })`, then calls `supabase.auth.getClaims()` to refresh the session and avoid random logouts. Use a `matcher` to skip static assets (`_next/static`, `_next/image`, `favicon.ico`, image files).
+- Read and write data with the client API (`supabase.from('table').select(...)`, `.insert(...)`, `.update(...)`, `.upsert(...)`, `.delete()`), with RLS governing every query. Never use `service_role`/secret keys in the app, and never trust cookie sessions directly for authorization — verify the user with `getClaims()` / `getUser()`.
+- App env vars: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (declared in `.env.template`, values in gitignored `.env.local`). Anything with `NEXT_PUBLIC_` reaches the browser, so only the publishable key may be used in client code.
+- Consult current docs (Context7 `/supabase/ssr` and `/websites/supabase`, or Supabase MCP `search_docs`) before writing or changing client/session code:
+  - `https://supabase.com/docs/guides/auth/server-side/creating-a-client` (framework: Next.js)
+  - `https://supabase.com/docs/guides/getting-started/tutorials/with-nextjs`
+  - `https://supabase.com/docs/reference/javascript/introduction`
+- The Supabase MCP server and `execute_sql` are agent-side tooling for inspecting and migrating the database, **not** a runtime dependency of the app. Schema and persisted-data changes still go through versioned migrations as described above.
 
 ## Skills
 
