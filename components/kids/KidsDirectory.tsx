@@ -1,28 +1,53 @@
 "use client";
+/* eslint-disable react/no-children-prop -- data prop name fixed by SPEC 12 */
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { Child } from "@/data/mock";
+import {
+  createChild,
+  type CreateChildResult,
+  type NewChildInput,
+} from "@/app/(app)/kids/actions";
 import { AddChildModal } from "./AddChildModal";
-import { useChildren, type NewChildInput } from "./ChildrenProvider";
+import type { KidsRoom } from "./childMapper";
 import { KidsHeader } from "./KidsHeader";
 import { KidsSearch } from "./KidsSearch";
 
-export function KidsDirectory() {
-  const { addChild } = useChildren();
+interface KidsDirectoryProps {
+  rooms: KidsRoom[];
+  children: Child[];
+}
+
+export function KidsDirectory({ rooms, children }: KidsDirectoryProps) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  function handleSave(input: NewChildInput) {
-    addChild(input);
+  async function handleSave(input: NewChildInput): Promise<CreateChildResult> {
+    const result = await createChild(input);
+    if (!result.ok) {
+      return result;
+    }
+
     setQuery("");
     setIsModalOpen(false);
+    router.refresh();
+    return result;
   }
 
   return (
     <>
       <KidsHeader onAddClick={() => setIsModalOpen(true)} />
-      <KidsSearch query={query} onQueryChange={setQuery} />
+      <KidsSearch
+        rooms={rooms}
+        children={children}
+        query={query}
+        onQueryChange={setQuery}
+      />
       <AddChildModal
         open={isModalOpen}
+        rooms={rooms}
         onClose={() => setIsModalOpen(false)}
         onSave={handleSave}
       />

@@ -15,7 +15,7 @@ const spanishMonths = [
   "dic",
 ];
 
-const avatarToneOrder: AvatarTone[] = ["sky", "rose", "mint", "sun", "lilac"];
+export const avatarToneOrder: AvatarTone[] = ["sky", "rose", "mint", "sun", "lilac"];
 
 export function parseLocalDate(isoDate: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
@@ -74,14 +74,28 @@ export function formatJoinedLabel(today = new Date()): string {
   return `${spanishMonths[today.getMonth()]} ${today.getFullYear()}`;
 }
 
-export function buildChildId(name: string, existingChildren: Child[]): string {
-  const base =
+export function formatJoinedDateLabel(isoDate: string): string {
+  const date = parseLocalDate(isoDate);
+  if (!date) {
+    return isoDate;
+  }
+
+  return `${spanishMonths[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+export function slugifyChildName(name: string): string {
+  return (
     name
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "nino";
+      .replace(/^-+|-+$/g, "") || "nino"
+  );
+}
+
+export function buildChildId(name: string, existingChildren: Child[]): string {
+  const base = slugifyChildName(name);
 
   const usedIds = new Set(existingChildren.map((child) => child.id));
   if (!usedIds.has(base)) {
