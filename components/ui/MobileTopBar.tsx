@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { currentUser } from "@/data/mock";
+import type { AppUser } from "@/utils/user";
 import { useSubscribeToCreatePostClose } from "@/components/home/PostComposerProvider";
 import { Brand } from "./Brand";
 import { MobileDrawer } from "./MobileDrawer";
 import { MenuIcon } from "./icons";
 
-export function MobileTopBar() {
+interface MobileTopBarProps {
+  user: AppUser;
+}
+
+export function MobileTopBar({ user }: MobileTopBarProps) {
   const [open, setOpen] = useState(false);
   const subscribeToCreatePostClose = useSubscribeToCreatePostClose();
   const shouldReopenDrawerRef = useRef(false);
@@ -50,12 +54,15 @@ export function MobileTopBar() {
         >
           <MenuIcon />
         </button>
-        <Brand compact />
+        <div className="min-w-0 flex-1">
+          <Brand compact daycareName={user.daycare.name} />
+        </div>
         <div className="ml-auto flex h-9 w-9 flex-none items-center justify-center rounded-full bg-avatar font-display text-[15px] font-semibold text-white">
-          {currentUser.initial}
+          {user.initial}
         </div>
       </header>
       <MobileDrawer
+        user={user}
         open={open}
         onClose={() => setOpen(false)}
         onNewPostOpen={() => {

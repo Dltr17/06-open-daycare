@@ -4,23 +4,23 @@ import { PostsProvider } from "@/components/home/PostsProvider";
 import { ChildrenProvider } from "@/components/kids/ChildrenProvider";
 import { MobileTopBar } from "@/components/ui/MobileTopBar";
 import { Sidebar } from "@/components/ui/Sidebar";
-import { requireAuth } from "@/utils/supabase/auth";
+import { requireAppUser } from "@/utils/supabase/auth";
 
 interface AppLayoutProps {
   children: ReactNode;
 }
 
 async function AuthenticatedShell({ children }: AppLayoutProps) {
-  await requireAuth();
+  const appUser = await requireAppUser();
 
   return (
     <ChildrenProvider>
-      <PostsProvider>
+      <PostsProvider user={appUser}>
         <PostComposerProvider>
           <div className="flex min-h-dvh bg-cream">
-            <Sidebar />
+            <Sidebar user={appUser} />
             <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-              <MobileTopBar />
+              <MobileTopBar user={appUser} />
               <main className="min-w-0 flex-1 lg:h-dvh lg:overflow-y-auto">
                 {children}
               </main>

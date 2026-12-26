@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect } from "react";
+import type { AppUser } from "@/utils/user";
 import { SidebarContent } from "./Sidebar";
 
 interface MobileDrawerProps {
+  user: AppUser;
   open: boolean;
   onClose: () => void;
   onNewPostOpen?: () => void;
 }
 
 export function MobileDrawer({
+  user,
   open,
   onClose,
   onNewPostOpen,
@@ -54,7 +57,11 @@ export function MobileDrawer({
         aria-label="Navegación"
         className="absolute inset-y-0 left-0 flex w-[280px] max-w-[85vw] flex-col bg-surface px-4 py-6 shadow-[0_20px_50px_-20px_rgba(63,54,46,0.45)]"
       >
-        <SidebarContent onClose={onClose} onNewPostOpen={onNewPostOpen} />
+        <SidebarContent
+          user={user}
+          onClose={onClose}
+          onNewPostOpen={onNewPostOpen}
+        />
       </div>
     </div>
   );
