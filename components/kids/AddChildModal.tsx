@@ -2,18 +2,20 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ChevronDownIcon, CloseIcon } from "@/components/ui/icons";
-import { rooms, type RoomId } from "@/data/mock";
-import {
-  getTodayIsoDate,
-  normalizeAllergyTags,
-  parseLocalDate,
-} from "./childFormat";
-import type { NewChildInput } from "./ChildrenProvider";
+import type {
+  CreateChildResult,
+  NewChildInput,
+} from "@/app/(app)/kids/actions";
+import { getTodayIsoDate, normalizeAllergyTags, parseLocalDate } from "./childFormat";
+import type { KidsRoom } from "./childMapper";
+
+const GENERIC_SAVE_ERROR = "No pudimos guardar el niño. Intentá de nuevo.";
 
 interface AddChildModalProps {
   open: boolean;
+  rooms: KidsRoom[];
   onClose: () => void;
-  onSave: (input: NewChildInput) => void;
+  onSave: (input: NewChildInput) => Promise<CreateChildResult>;
 }
 
 type FieldName = "name" | "birthDate" | "roomId";
@@ -27,7 +29,12 @@ const labelClassName =
   "mb-2 block text-[12px] font-extrabold tracking-[0.7px] text-[#94887B]";
 const errorClassName = "mt-1.5 text-[12.5px] font-bold text-accent";
 
-export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
+export function AddChildModal({
+  open,
+  rooms,
+  onClose,
+  onSave,
+}: AddChildModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -36,11 +43,13 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
 
   const [name, setName] = useState("");
   const [birthDate, setBirthDate] = useState("");
-  const [roomId, setRoomId] = useState<RoomId | "">("");
+  const [roomId, setRoomId] = useState("");
   const [allergyTags, setAllergyTags] = useState<string[]>([]);
   const [allergyDraft, setAllergyDraft] = useState("");
   const [medicalNotes, setMedicalNotes] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   function resetForm() {
     setName("");
@@ -50,6 +59,7 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
     setAllergyDraft("");
     setMedicalNotes("");
     setErrors({});
+    setFormError(null);
   }
 
   useEffect(() => {
@@ -59,6 +69,7 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
     }
 
     resetForm();
+    setIsSaving(false);
     birthDateInputRef.current?.setAttribute("max", getTodayIsoDate());
     triggerRef.current =
       document.activeElement instanceof HTMLElement
@@ -151,8 +162,18 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleClose() {
+    if (isSaving) {
+      return;
+    }
+    onClose();
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSaving) {
+      return;
+    }
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -186,19 +207,30 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
       return;
     }
 
-    if (!roomId) {
-      return;
-    }
-
     setAllergyTags(finalAllergies);
     setAllergyDraft("");
-    onSave({
-      name,
-      birthDate,
-      roomId,
-      allergies: finalAllergies,
-      medicalNotes,
-    });
+    setFormError(null);
+    setIsSaving(true);
+
+    try {
+      const result = await onSave({
+        name,
+        birthDate,
+        roomId,
+        allergies: finalAllergies,
+        medicalNotes,
+      });
+
+      if (result.ok) {
+        resetForm();
+      } else {
+        setFormError(result.error);
+      }
+    } catch {
+      setFormError(GENERIC_SAVE_ERROR);
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -207,12 +239,12 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
       aria-labelledby="add-child-title"
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        handleClose();
       }}
       onKeyDown={handleDialogKeyDown}
       onClick={(event) => {
         if (event.target === dialogRef.current) {
-          onClose();
+          handleClose();
         }
       }}
       className="app-dialog m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[520px] overflow-y-auto rounded-[24px] border border-[#ECE0D0] bg-[#FBF4EC] p-0 shadow-[0_20px_50px_-24px_rgba(63,54,46,0.35)]"
@@ -221,8 +253,9 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
         <div className="flex items-center justify-between border-b border-[#ECE0D0] px-[26px] py-5">
           <button
             type="button"
-            onClick={onClose}
-            className="cursor-pointer text-[15px] font-bold text-[#94887B] hover:text-ink"
+            onClick={handleClose}
+            disabled={isSaving}
+            className="cursor-pointer text-[15px] font-bold text-[#94887B] hover:text-ink disabled:cursor-wait disabled:opacity-60"
           >
             Cancelar
           </button>
@@ -234,13 +267,23 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
           </span>
           <button
             type="submit"
-            className="cursor-pointer text-[15px] font-extrabold text-accent hover:text-coral-deep"
+            disabled={isSaving}
+            aria-busy={isSaving}
+            className="cursor-pointer text-[15px] font-extrabold text-accent hover:text-coral-deep disabled:cursor-wait disabled:opacity-60"
           >
-            Guardar
+            {isSaving ? "Guardando…" : "Guardar"}
           </button>
         </div>
 
         <div className="px-[26px] py-6">
+          {formError ? (
+            <p
+              role="alert"
+              className="m-0 mb-[18px] rounded-[12px] border border-[#F2A78E] bg-[#FBDAD6] px-4 py-3 text-[13.5px] font-bold text-[#C5413A]"
+            >
+              {formError}
+            </p>
+          ) : null}
           <div className="mb-[18px]">
             <label htmlFor="child-name" className={labelClassName}>
               NOMBRE COMPLETO
@@ -303,7 +346,7 @@ export function AddChildModal({ open, onClose, onSave }: AddChildModalProps) {
                   ref={roomSelectRef}
                   value={roomId}
                   onChange={(event) => {
-                    setRoomId(event.target.value as RoomId | "");
+                    setRoomId(event.target.value);
                     clearError("roomId");
                   }}
                   aria-invalid={Boolean(errors.roomId)}

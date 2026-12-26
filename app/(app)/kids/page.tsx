@@ -1,9 +1,15 @@
+/* eslint-disable react/no-children-prop -- data prop name fixed by SPEC 12 */
 import { KidsDirectory } from "@/components/kids/KidsDirectory";
+import { getKidsData } from "@/utils/supabase/kids";
 
-export default function KidsPage() {
+export const instant = false;
+
+export default async function KidsPage() {
+  const { rooms, children } = await getKidsData();
+
   return (
     <div className="mx-auto w-full max-w-[880px] px-4 pt-6 pb-20 lg:px-10 lg:pt-[34px] lg:pb-20">
-      <KidsDirectory />
+      <KidsDirectory rooms={rooms} children={children} />
     </div>
   );
 }
