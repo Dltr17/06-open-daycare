@@ -1,9 +1,5 @@
-import {
-  currentUser,
-  type Child,
-  type Post,
-  type PostKind,
-} from "@/data/mock";
+import type { Child, Post, PostKind } from "@/data/mock";
+import type { AppUser } from "@/utils/user";
 
 export interface PostFormValues {
   audienceChildIds: string[];
@@ -102,6 +98,7 @@ export function buildPost(
   input: NewPostInput,
   existingPosts: Post[],
   childrenList: Child[],
+  user: AppUser,
 ): Post {
   const photoCount = normalizePhotoCount(input.photoCount);
   const audience = formatAudience(childrenList, input);
@@ -109,8 +106,8 @@ export function buildPost(
   return {
     id: nextPostId(existingPosts),
     kind: input.kind,
-    author: currentUser.name,
-    initial: currentUser.initial,
+    author: user.fullName,
+    initial: user.initial,
     time: formatLocalTime(),
     audience,
     body: normalizeBody(input.body),

@@ -40,12 +40,6 @@ export interface NavItem {
   href: string;
 }
 
-export interface CurrentUser {
-  name: string;
-  role: string;
-  initial: string;
-}
-
 export type RoomId = "soles" | "lunas" | "estrellas";
 
 export interface Room {
@@ -308,12 +302,6 @@ export const invitation: Invitation = {
   childName: "Mateo",
   initial: "M",
   roomName: "Sala Soles",
-};
-
-export const currentUser: CurrentUser = {
-  name: "Caro Giménez",
-  role: "Maestra · Soles",
-  initial: "C",
 };
 
 export const navItems: NavItem[] = [

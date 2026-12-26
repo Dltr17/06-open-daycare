@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { mockPosts, type Post } from "@/data/mock";
+import type { AppUser } from "@/utils/user";
 import { useChildren } from "@/components/kids/ChildrenProvider";
 import {
   buildPost,
@@ -27,7 +28,12 @@ interface PostsStore {
 
 const PostsContext = createContext<PostsStore | null>(null);
 
-export function PostsProvider({ children }: { children: ReactNode }) {
+interface PostsProviderProps {
+  user: AppUser;
+  children: ReactNode;
+}
+
+export function PostsProvider({ user, children }: PostsProviderProps) {
   const [posts, setPosts] = useState<Post[]>(mockPosts);
   const { children: childrenList } = useChildren();
 
@@ -43,11 +49,11 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         );
       }
 
-      const created = buildPost(input, posts, childrenList);
+      const created = buildPost(input, posts, childrenList, user);
       setPosts((current) => [created, ...current]);
       return created;
     },
-    [posts, childrenList],
+    [posts, childrenList, user],
   );
 
   const value = useMemo(() => ({ posts, addPost }), [posts, addPost]);

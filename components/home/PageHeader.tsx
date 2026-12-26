@@ -1,12 +1,20 @@
-import { currentUser, room } from "@/data/mock";
+import { room } from "@/data/mock";
+import type { AppUser } from "@/utils/user";
 
-export function PageHeader() {
-  const firstName = currentUser.name.split(" ")[0];
+interface PageHeaderProps {
+  user: AppUser;
+}
+
+export function PageHeader({ user }: PageHeaderProps) {
+  const daycareName = (
+    user.daycare.name.trim() || "Guardería"
+  ).toLocaleUpperCase("es");
+  const firstName = user.fullName.trim().split(/\s+/)[0];
 
   return (
     <div className="mb-6">
       <div className="mb-1 text-[12.5px] font-extrabold tracking-[0.8px] text-accent">
-        GUARDERÍA · {room.name.toUpperCase()}
+        {daycareName}
       </div>
       <h1 className="m-0 font-display text-[30px] font-semibold text-ink">
         Buenas, {firstName}
