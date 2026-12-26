@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { currentUser } from "@/data/mock";
 import { NewPostButton } from "@/components/home/NewPostButton";
 import { Brand } from "./Brand";
+import { LogoutButton } from "./LogoutButton";
 import { NavLinks, NavLinksFallback } from "./NavLinks";
-import { CloseIcon, LogoutIcon } from "./icons";
+import { CloseIcon } from "./icons";
 
 interface SidebarContentProps {
   onClose?: () => void;
@@ -55,14 +55,7 @@ export function SidebarContent({ onClose, onNewPostOpen }: SidebarContentProps) 
             </div>
             <div className="text-[12px] text-muted">{currentUser.role}</div>
           </div>
-          <Link
-            href="/login"
-            title="Cerrar sesión"
-            aria-label="Cerrar sesión"
-            className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] bg-cream text-soft"
-          >
-            <LogoutIcon />
-          </Link>
+          <LogoutButton />
         </div>
       </div>
     </>
