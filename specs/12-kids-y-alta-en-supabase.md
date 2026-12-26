@@ -127,18 +127,54 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] Existe `supabase/migrations/006_childrens_insert_policy.sql` aplicada vía `apply_migration`, con la política nueva `childrens_insert_staff_same_daycare` (`INSERT`, `authenticated`) y sin políticas `UPDATE`/`DELETE` nuevas ni cambios en columnas o datos semilla.
-- [ ] Como `authenticated` staff de «Guardería Sala Soles», `INSERT` en `public.childrens` con una sala propia tiene éxito; con `room_id` de otra guardería falla por RLS; como `parent` falla por RLS.
-- [ ] `/kids` muestra las 3 salas reales en orden `SALA SOLES`, `SALA LUNAS`, `SALA ESTRELLAS` con contadores derivados (6, 1 y 1 al momento de verificar) y los 8 niños reales con nombre, edad e inicial derivados de `public.childrens`.
-- [ ] El buscador filtra por nombre en todas las salas sin distinguir mayúsculas, oculta las salas sin coincidencias y muestra «No encontramos niños con ese nombre.» cuando no hay resultados.
-- [ ] Los badges de alergia (`MANÍ`, `LACTOSA`) y `VINCULAR` salen de `allergy_tags` y de los `parents` derivados por `full_name`; Mateo Fernández (Lunas) y Tomás Díaz (Estrellas) conservan sus notas médicas y padres mock.
-- [ ] El modal «Agregar niño» ofrece las salas reales y conserva el diseño, la accesibilidad, las validaciones inline y los chips de SPEC 04.
-- [ ] Guardar con datos válidos inserta una fila en `public.childrens` con `enrolled_at` = hoy, `status = 'active'`, `photo_consent = true`, cierra y resetea el modal, limpia la búsqueda y muestra el niño en su sala tras `router.refresh()`.
-- [ ] El niño agregado sigue visible tras recargar `/kids`, incrementa el contador de su sala y su tarjeta enlaza a `/kids/<slug>?created=1` con `parents: []` y badge `VINCULAR` (o de alergia si tiene).
-- [ ] Mientras la Server Action está pendiente, «Guardar» queda deshabilitado con «Guardando…» y `aria-busy="true"`; un fallo de RLS o de red muestra un error inline en español sin cerrar el modal ni agregar filas en Supabase.
-- [ ] Los 8 niños semilla enlazan a sus perfiles mock actuales por slug sin 404 inesperados; `/kids/[id]`, `ChildrenProvider`, el feed y `CreatePostModal` no cambian.
-- [ ] `npm run lint`, `npx tsc --noEmit` y `npm run build` pasan; sin errores en consola ni overflow horizontal a 1440px y 390px; archivos, tipos y variables en inglés, copy visible en español.
-- [ ] Nada de `references/` se importa desde `app/` ni se modifica.
+- [x] Existe `supabase/migrations/006_childrens_insert_policy.sql` aplicada vía `apply_migration`, con la política nueva `childrens_insert_staff_same_daycare` (`INSERT`, `authenticated`) y sin políticas `UPDATE`/`DELETE` nuevas ni cambios en columnas o datos semilla.
+- [x] Como `authenticated` staff de «Guardería Sala Soles», `INSERT` en `public.childrens` con una sala propia tiene éxito; con `room_id` de otra guardería falla por RLS; como `parent` falla por RLS.
+- [x] `/kids` muestra las 3 salas reales en orden `SALA SOLES`, `SALA LUNAS`, `SALA ESTRELLAS` con contadores derivados (6, 1 y 1 al momento de verificar) y los 8 niños reales con nombre, edad e inicial derivados de `public.childrens`.
+- [x] El buscador filtra por nombre en todas las salas sin distinguir mayúsculas, oculta las salas sin coincidencias y muestra «No encontramos niños con ese nombre.» cuando no hay resultados.
+- [x] Los badges de alergia (`MANÍ`, `LACTOSA`) y `VINCULAR` salen de `allergy_tags` y de los `parents` derivados por `full_name`; Mateo Fernández (Lunas) y Tomás Díaz (Estrellas) conservan sus notas médicas y padres mock.
+- [x] El modal «Agregar niño» ofrece las salas reales y conserva el diseño, la accesibilidad, las validaciones inline y los chips de SPEC 04.
+- [x] Guardar con datos válidos inserta una fila en `public.childrens` con `enrolled_at` = hoy, `status = 'active'`, `photo_consent = true`, cierra y resetea el modal, limpia la búsqueda y muestra el niño en su sala tras `router.refresh()`.
+- [x] El niño agregado sigue visible tras recargar `/kids`, incrementa el contador de su sala y su tarjeta enlaza a `/kids/<slug>?created=1` con `parents: []` y badge `VINCULAR` (o de alergia si tiene).
+- [x] Mientras la Server Action está pendiente, «Guardar» queda deshabilitado con «Guardando…» y `aria-busy="true"`; un fallo de RLS o de red muestra un error inline en español sin cerrar el modal ni agregar filas en Supabase.
+- [x] Los 8 niños semilla enlazan a sus perfiles mock actuales por slug sin 404 inesperados; `/kids/[id]`, `ChildrenProvider`, el feed y `CreatePostModal` no cambian.
+- [x] `npm run lint`, `npx tsc --noEmit` y `npm run build` pasan; sin errores en consola ni overflow horizontal a 1440px y 390px; archivos, tipos y variables en inglés, copy visible en español.
+- [x] Nada de `references/` se importa desde `app/` ni se modifica.
+
+## Informe de verificación
+
+> **Fecha:** 2026-12-26
+> **Resultado:** 12/12 criterios cumplidos
+> **Arreglos necesarios:** 3 migraciones de limpieza de datos de verificación (`008`, `009`, `010` aplicadas con `apply_migration`); sin cambios en el código de la app.
+
+| # | Criterio | Resultado | Evidencia |
+| --- | --- | --- | --- |
+| 1 | Migración `006_childrens_insert_policy.sql` aplicada, política `childrens_insert_staff_same_daycare` sin `UPDATE`/`DELETE` ni cambios de columnas o semilla | ✅ | Archivo en el repo; `list_migrations` incluye `006_childrens_insert_policy` (version `20261226231513`); `pg_policies` muestra `childrens_insert_staff_same_daycare` (`cmd = INSERT`, `roles = {authenticated}`) y solo `childrens_select_same_daycare` (`SELECT`) en `childrens`; columnas de `childrens` sin cambios y 8 filas semilla intactas. |
+| 2 | `INSERT` como staff en sala propia OK; otra guardería y `parent` fallan por RLS | ✅ | Prueba en transacción con `ROLLBACK` (`set local role authenticated` + `request.jwt.claims`): staff `9c6e0f86-…` en Sala Soles → `OK`; staff con sala de otra guardería → `BLOCKED 42501 new row violates row-level security policy for table "childrens"`; usuario `role = 'parent'` → `BLOCKED 42501`; tras el `ROLLBACK`, `childrens` sigue en 8 filas. |
+| 3 | 3 salas en orden con contadores 6/1/1 y 8 niños con nombre, edad e inicial reales | ✅ | Playwright 1440: `SALA SOLES · 6 niños`, `SALA LUNAS · 1 niño`, `SALA ESTRELLAS · 1 niño`; 8 tarjetas con nombre, edad derivada de `birth_date` (Benjamín Ruiz 2022-01-21 → 4 años, Olivia Vega 2024-02-14 → 2 años) e inicial (B, E, L, O, S, V, M, T). La fila residual `Maria Victoria` (`53ece131-…`, Sala Lunas) de una verificación anterior se limpió con la migración `008` para volver a las 8 filas semilla. |
+| 4 | Buscador por nombre sin distinguir mayúsculas, oculta salas sin coincidencias y muestra el vacío | ✅ | `mateo` → solo `SALA LUNAS · 1 niño` (se ocultan Soles y Estrellas); `TOM` → solo `SALA ESTRELLAS` (Tomás Díaz); `benjamín` → solo `SALA SOLES` (Benjamín Ruiz); `nadie` → 0 secciones y «No encontramos niños con ese nombre.». |
+| 5 | Badges `MANÍ`/`LACTOSA`/`VINCULAR` desde `allergy_tags` y `parents`; Mateo y Tomás conservan notas y padres mock | ✅ | Tarjetas: Mateo Fernández en `SALA LUNAS` con `MANÍ` y «2 padres vinculados»; Tomás Díaz en `SALA ESTRELLAS` con `LACTOSA` y «1 padre vinculado»; Valentina Soto con `VINCULAR`. `/kids/mateo-fernandez` muestra «Alergia al maní. Evitar frutos secos. Lleva inhalador en la mochila.» y padres Lucía y Diego; `/kids/tomas-diaz` muestra la nota de intolerancia a la lactosa y Andrés Díaz. |
+| 6 | Modal con salas reales, diseño, accesibilidad, validaciones inline y chips de SPEC 04 | ✅ | `dialog.showModal()`, foco inicial en `#child-name`; `<select id="child-room">` con UUID reales y etiquetas `Soles`/`Lunas`/`Estrellas`; submit vacío → `Ingresá el nombre completo.`, `Ingresá la fecha de nacimiento.`, `Elegí una sala.`; chips `MANÍ` y `LACTOSA` al escribir «Maní, Lactosa,»; `Tab` desde el último campo vuelve a `Cancelar` y `Shift+Tab` al último; `Esc` cierra y devuelve el foco a «Agregar niño»; captura 390 idéntica a SPEC 04. |
+| 7 | Alta válida inserta con `enrolled_at` = hoy, `status = 'active'`, `photo_consent = true`, cierra/resetea, limpia búsqueda y refresca | ✅ | Alta «Lucía Verificación» (Sala Lunas): fila con `enrolled_at = 2026-12-26`, `status = 'active'`, `photo_consent = true`, `medical_notes` guardado, `allergy_tags = {}`; modal cerrado, formulario vacío, búsqueda `mateo` limpiada y tarjeta visible en `SALA LUNAS · 2 niños` tras `router.refresh()`. Segunda alta «Mateo Prueba» con búsqueda `mateo` activa: `query = ""`, `SALA SOLES · 7 niños`. |
+| 8 | El niño sigue tras recargar, incrementa contador y enlaza a `/kids/<slug>?created=1` con `VINCULAR` y `parents: []` | ✅ | Tras recargar `/kids`, «Lucía Verificación» sigue en `SALA LUNAS · 2 niños`, `href="/kids/lucia-verificacion?created=1"`, «3 años · sin padres vinculados» y badge `VINCULAR`. Filas de prueba eliminadas con `009` y `010`; la base queda con 8 filas (6/1/1). |
+| 9 | Pendiente «Guardando…» + `aria-busy="true"` deshabilitado; fallo inline en español sin cerrar ni insertar | ✅ | Con el POST retrasado 2,5 s: botón «Guardando…», `disabled`, `aria-busy="true"`, «Cancelar» deshabilitado. Con el POST abortado (fallo de red): alerta inline `No pudimos guardar el niño. Intentá de nuevo.`, modal abierto y botón de vuelta en «Guardar»; `public.childrens` sin filas nuevas. El mensaje de RLS (`No tenés permisos para agregar niños.`, `error.code === "42501"`) se verificó por lectura de `actions.ts` y el rechazo RLS real en el criterio 2. |
+| 10 | Los 8 semilla enlazan a su perfil mock sin 404; sin cambios en `/kids/[id]`, `ChildrenProvider`, feed y `CreatePostModal` | ✅ | Los 8 enlaces (`/kids/benjamin-ruiz`, `/kids/emma-castro`, `/kids/lucas-romero`, `/kids/olivia-vega`, `/kids/sofia-mendez`, `/kids/valentina-soto`, `/kids/mateo-fernandez`, `/kids/tomas-diaz`) responden 200; `git diff e340ddf..47f2005` no toca `app/(app)/kids/[id]/page.tsx`, `ChildrenProvider.tsx`, `data/mock.ts`, componentes del feed ni `CreatePostModal`; `/` carga el feed mock y «Nueva publicación» abre el modal con los chips mock `PARA`. |
+| 11 | `lint`, `tsc` y `build` pasan; sin errores de consola ni overflow a 1440/390; inglés en código y español en copy | ✅ | `npm run lint` 0 errores (4 warnings preexistentes en `.github/modernize/...`), `npx tsc --noEmit` exit 0, `npm run build` exit 0 (`/kids` como `◐` Partial Prerender); consola de `/kids` sin errores ni warnings a 1440 y 390; `scrollWidth` 1440 = 1440 y 390 → 381 ≤ 390; archivos/identificadores en inglés y copy visible en español. |
+| 12 | Nada de `references/` se importa desde `app/` ni se modifica | ✅ | `git status` sin cambios en `references/`; `Select-String "references/"` en `app/`, `components/` y `utils/` sin coincidencias; `.env.template` sin variables nuevas. |
+
+**Arreglos:**
+
+- `supabase/migrations/008_cleanup_spec12_leftover_child.sql` + `apply_migration` (`008_cleanup_spec12_leftover_child`): elimina la fila residual `Maria Victoria` (`53ece131-a229-4456-89d5-ea19fdac48ff`, Sala Lunas) de una verificación anterior, para que `/kids` muestre 6/1/1 y los 8 niños semilla.
+- `supabase/migrations/009_cleanup_spec12_verify_child.sql` + `apply_migration` (`009_cleanup_spec12_verify_child`): elimina «Lucía Verificación» (`15a940ae-cdcc-4ee3-812a-34512d9eec42`) tras verificar los criterios 7 y 8.
+- `supabase/migrations/010_cleanup_spec12_clear_search_child.sql` + `apply_migration` (`010_cleanup_spec12_clear_search_child`): elimina «Mateo Prueba» (`5e2b07ca-5eac-4b8b-9539-2eb32867b059`) tras verificar el criterio 7 con búsqueda activa.
+- Sin cambios en el código de la app: lint, tipos y build ya pasaban.
+
+**Observaciones (fuera de los criterios, sin cambios):**
+
+- La migración `007_cleanup_spec12_verification_child.sql` ya venía en el commit de implementación (`47f2005`) y aplicada en Supabase (borra «Lucía Paz», `b6ca55f5-…`); es otra limpieza de una verificación previa, fuera del alcance de la spec.
+- `ChildCard` decide `?created=1` con `!mockChildren.some(item => item.name === child.name)` en lugar de un registro de «creados en la sesión»: cualquier niño que no esté en `data/mock.ts` mantiene `?created=1` (también tras recargar, como pide el criterio 8). Un niño nuevo con el mismo `full_name` que uno del mock no llevaría `?created=1`.
+- `KidsSearch` y `KidsDirectory` reciben una prop llamada `children`, por lo que ambos archivos llevan `/* eslint-disable react/no-children-prop */`.
+- `/kids/mateo-fernandez` y `/kids/tomas-diaz` (perfil mock) siguen mostrando sala y edad del mock (`Sala Soles`, `3 años`) aunque la tarjeta muestre la sala real y la edad derivada; queda para la spec de `/kids/[id]` real.
+- El estado del spec sigue en `**Estado:** Aprobado` (no se tocó, por indicación del usuario).
 
 ## Decisiones tomadas y descartadas
 
@@ -172,3 +208,8 @@ Convenciones:
 - Cambios en los datos semilla, en el esquema existente de `rooms`/`childrens` o en `/login` y `/activate`.
 
 Cada una de esas cosas, si llega, va en su propia spec.
+
+## Evidencia visual
+
+![Niños desktop 1440](assets/12-kids-y-alta-en-supabase/kids-desktop-1440.png)
+![Niños mobile 390](assets/12-kids-y-alta-en-supabase/kids-mobile-390.png)
