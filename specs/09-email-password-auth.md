@@ -85,24 +85,59 @@ Referencias consultadas (Context7 + docs locales de Next.js 16.5.3): `/vercel/ne
 
 ## Criterios de aceptación
 
-- [ ] Sin sesión, `GET /` y `GET /kids` responden con redirect a `/login`; `/login` y `/activate` responden 200 y renderizan.
-- [ ] `/login` con `staff@salasoles.test` y `Password123!` inicia sesión en Supabase, escribe cookies `sb-*-auth-token` y navega a `/`, que renderiza el feed.
-- [ ] Recargar `/` con la sesión activa mantiene el feed sin redirigir a `/login`.
-- [ ] `/login` con contraseña incorrecta muestra «Email o contraseña incorrectos.» inline, permanece en `/login`, no escribe cookies `sb-*-auth-token` y no navega a `/`.
-- [ ] Enviar `/login` con email o contraseña vacíos muestra «Ingresá tu email y tu contraseña.» inline y no llama a Supabase (sin request de red).
-- [ ] El error inline usa `role="alert"` y los campos tienen `aria-invalid="true"` y `aria-describedby` apuntando al mensaje; el error se limpia al editar un campo.
-- [ ] Mientras el login está pendiente, el botón «Iniciar sesión» está `disabled`, muestra «Ingresando…» y `aria-busy="true"`, y no se pueden disparar envíos dobles.
-- [ ] Con sesión activa, `/login` y `/activate` redirigen a `/`.
-- [ ] `utils/supabase/middleware.ts` y `utils/supabase/auth.ts` usan `getClaims()` (no `getSession()`) para decidir autorización; los redirects del proxy conservan las cookies y headers de `supabaseResponse`.
-- [ ] `app/(app)/layout.tsx` llama `requireAuth()` dentro de `<Suspense>` antes de renderizar el shell y `npx tsc --noEmit` + `npm run build` pasan con `cacheComponents: true`.
-- [ ] `SidebarContent` muestra el botón «Cerrar sesión» en la sidebar desktop y en `MobileDrawer`; al pulsarlo llama `signOut()`, limpia las cookies `sb-*-auth-token`, navega a `/login` y luego `/` redirige a `/login`.
-- [ ] El botón «Cerrar sesión» queda deshabilitado mientras `signOut()` está en curso.
-- [ ] La sesión persiste solo en cookies de Supabase; no hay tokens en `localStorage` ni en `sessionStorage`.
-- [ ] `/activate` conserva el comportamiento de SPEC 03 y «¿Olvidaste tu contraseña?» sigue inerte.
-- [ ] El flujo de login funciona a 1440px y 390px sin overflow horizontal ni errores en consola; el error inline no rompe el layout del formulario.
-- [ ] Nombres de archivos, componentes, tipos y variables en inglés; copy visible en español.
-- [ ] `npm run lint`, `npx tsc --noEmit` y `npm run build` pasan.
-- [ ] Nada de `references/` se importa desde `app/` ni se modifica.
+- [x] Sin sesión, `GET /` y `GET /kids` responden con redirect a `/login`; `/login` y `/activate` responden 200 y renderizan.
+- [x] `/login` con `staff@salasoles.test` y `Password123!` inicia sesión en Supabase, escribe cookies `sb-*-auth-token` y navega a `/`, que renderiza el feed.
+- [x] Recargar `/` con la sesión activa mantiene el feed sin redirigir a `/login`.
+- [x] `/login` con contraseña incorrecta muestra «Email o contraseña incorrectos.» inline, permanece en `/login`, no escribe cookies `sb-*-auth-token` y no navega a `/`.
+- [x] Enviar `/login` con email o contraseña vacíos muestra «Ingresá tu email y tu contraseña.» inline y no llama a Supabase (sin request de red).
+- [x] El error inline usa `role="alert"` y los campos tienen `aria-invalid="true"` y `aria-describedby` apuntando al mensaje; el error se limpia al editar un campo.
+- [x] Mientras el login está pendiente, el botón «Iniciar sesión» está `disabled`, muestra «Ingresando…» y `aria-busy="true"`, y no se pueden disparar envíos dobles.
+- [x] Con sesión activa, `/login` y `/activate` redirigen a `/`.
+- [x] `utils/supabase/middleware.ts` y `utils/supabase/auth.ts` usan `getClaims()` (no `getSession()`) para decidir autorización; los redirects del proxy conservan las cookies y headers de `supabaseResponse`.
+- [x] `app/(app)/layout.tsx` llama `requireAuth()` dentro de `<Suspense>` antes de renderizar el shell y `npx tsc --noEmit` + `npm run build` pasan con `cacheComponents: true`.
+- [x] `SidebarContent` muestra el botón «Cerrar sesión» en la sidebar desktop y en `MobileDrawer`; al pulsarlo llama `signOut()`, limpia las cookies `sb-*-auth-token`, navega a `/login` y luego `/` redirige a `/login`.
+- [x] El botón «Cerrar sesión» queda deshabilitado mientras `signOut()` está en curso.
+- [x] La sesión persiste solo en cookies de Supabase; no hay tokens en `localStorage` ni en `sessionStorage`.
+- [x] `/activate` conserva el comportamiento de SPEC 03 y «¿Olvidaste tu contraseña?» sigue inerte.
+- [x] El flujo de login funciona a 1440px y 390px sin overflow horizontal ni errores en consola; el error inline no rompe el layout del formulario.
+- [x] Nombres de archivos, componentes, tipos y variables en inglés; copy visible en español.
+- [x] `npm run lint`, `npx tsc --noEmit` y `npm run build` pasan.
+- [x] Nada de `references/` se importa desde `app/` ni se modifica.
+
+## Informe de verificación
+
+> **Fecha:** 2026-12-26 · **Resultado:** 18/18 criterios cumplidos · **Arreglos necesarios:** ninguno
+
+Verificado con `npm run lint`, `npx tsc --noEmit`, `npm run build`, Playwright MCP en contextos aislados a 1440x900 y 390x844 contra `npm run dev` (`http://localhost:3000`), más un smoke test de producción con `npx next start -p 3001`. Artefactos en `.playwright-mcp/spec-09-email-password-auth/` (`screens/`, `mockup/`, `compare/`, `snapshots/`, `console/`).
+
+| # | Criterio | Resultado | Evidencia |
+| --- | --- | --- | --- |
+| 1 | Sin sesión, `GET /` y `GET /kids` redirigen a `/login`; `/login` y `/activate` responden 200 y renderizan | ✅ | Playwright 1440 y 390 sin sesión: `/` → `/login`, `/kids` → `/login`, `/kids/123` → `/login`; `/login` 200 y `/activate` 200 renderizados; curl: `GET /` y `/kids` → `307 Location: /login`, `/login` y `/activate` → `200` (`console/verification-metrics.md` §HTTP) |
+| 2 | Login con `staff@salasoles.test` / `Password123!` inicia sesión, escribe cookie `sb-*-auth-token` y navega a `/` con el feed | ✅ | POST `…/auth/v1/token?grant_type=password` 200 → URL `/`, h1 `Buenas, Caro`, cookie `sb-ogrnzotniyxrlklzswnt-auth-token` en `document.cookie` y en el contexto; `screens/feed-authenticated-desktop-1440.png`, `screens/feed-authenticated-mobile-390.png` |
+| 3 | Recargar `/` con sesión activa mantiene el feed sin redirigir | ✅ | Reload en 1440 y 390: permanece en `/`, sidebar desktop con logout visible / `Abrir menú` mobile visible; `screens/feed-desktop-1440.png` |
+| 4 | Contraseña incorrecta muestra «Email o contraseña incorrectos.» inline, permanece en `/login`, sin cookies `sb-*` | ✅ | 1 POST token (400), URL `/login`, `#login-error` = `Email o contraseña incorrectos.`, `sbCookies: []` en documento y contexto; `screens/login-invalid-credentials-desktop-1440.png`, `screens/login-invalid-credentials-mobile-390.png` |
+| 5 | Submit vacío muestra «Ingresá tu email y tu contraseña.» inline sin llamar a Supabase | ✅ | 1440 y 390: `#login-error` = `Ingresá tu email y tu contraseña.`, `authRequestsDuring: 0` (listener `page.on('request')` sobre `/auth/v1/*`); `screens/login-empty-error-desktop-1440.png`, `screens/login-empty-error-mobile-390.png` |
+| 6 | Error inline con `role="alert"`, campos con `aria-invalid="true"` y `aria-describedby` al mensaje; se limpia al editar | ✅ | `role="alert"` en `#login-error`; ambos inputs `aria-invalid="true"` y `aria-describedby="login-error"`; al editar email (y al editar contraseña) desaparecen error, `aria-invalid` y `aria-describedby`; `components/auth/LoginForm.tsx:98-123` |
+| 7 | Botón de login `disabled`, «Ingresando…» y `aria-busy="true"` mientras está pendiente; sin envíos dobles | ✅ | Con `**/auth/v1/token**` retenido: `disabled=true`, texto `Ingresando…`, `aria-busy="true"`; click + `Enter` mientras está pendiente dejan `tokenRequests = 1`; `screens/login-pending-desktop-1440.png`, `screens/login-pending-mobile-390.png`; `LoginForm.tsx:36,133-138` |
+| 8 | Con sesión activa, `/login` y `/activate` redirigen a `/` | ✅ | 1440 y 390 con sesión: `/login` → `/` y `/activate` → `/`; redirect con token expirado: `307 Location: /` con `Set-Cookie` x1 y headers de cache de `setAll` |
+| 9 | `middleware.ts` y `auth.ts` usan `getClaims()` (no `getSession()`); los redirects conservan cookies y headers de `supabaseResponse` | ✅ | `utils/supabase/middleware.ts:44` y `utils/supabase/auth.ts:16` llaman `getClaims()`; grep `getSession` en `app/ components/ utils/ lib/ data/ proxy.ts` sin coincidencias; `redirectWithSession` (`middleware.ts:49-60`) copia headers (excepto `set-cookie`) y `cookies.getAll()`; vivo en 307: `Set-Cookie` x1 + `Cache-Control: private, no-cache, no-store, must-revalidate, max-age=0`, `Expires: 0`, `Pragma: no-cache` |
+| 10 | `app/(app)/layout.tsx` llama `requireAuth()` dentro de `<Suspense>` antes del shell; `tsc` y `build` pasan con `cacheComponents: true` | ✅ | `app/(app)/layout.tsx:13-14` `AuthenticatedShell` hace `await requireAuth()`; `:35-40` lo envuelve en `<Suspense fallback={<div className="min-h-dvh bg-cream" />}>`; `npx tsc --noEmit` exit 0; `npm run build` exit 0 con `cacheComponents: true` (rutas `/` y `/kids` Partial Prerender, `/login` y `/activate` Static, Proxy presente) |
+| 11 | `SidebarContent` muestra «Cerrar sesión» en sidebar desktop y `MobileDrawer`; llama `signOut()`, limpia cookies, navega a `/login` y `/` redirige a `/login` | ✅ | `components/ui/Sidebar.tsx:58` renderiza `<LogoutButton />` en `SidebarContent` (usado por `Sidebar` y `MobileDrawer`); visible en `aside` y en `#mobile-drawer` con `title`/`aria-label` `Cerrar sesión`; `LogoutButton.tsx:18` llama `signOut()` (POST `…/auth/v1/logout`), termina en `/login`, sin cookies `sb-*` en documento ni contexto, y `/` → `/login`; `screens/mobile-drawer-logout-390.png` |
+| 12 | El botón «Cerrar sesión» queda deshabilitado mientras `signOut()` está en curso | ✅ | Con `**/auth/v1/logout**` retenido: `disabled=true` y `aria-busy="true"` en sidebar desktop y en drawer mobile; click extra mientras está pendiente deja `logoutRequests = 1`; `screens/logout-pending-desktop-1440.png`, `screens/logout-pending-mobile-390.png`; `LogoutButton.tsx:13,33-34` |
+| 13 | La sesión persiste solo en cookies de Supabase; sin tokens en `localStorage` ni `sessionStorage` | ✅ | Tras login: `localStorage: []`, `sessionStorage: []`; únicas cookies `sb-ogrnzotniyxrlklzswnt-auth-token` en documento y contexto (1440 y 390) |
+| 14 | `/activate` conserva el comportamiento de SPEC 03 y «¿Olvidaste tu contraseña?» sigue inerte | ✅ | `/activate` sin sesión: checkbox `false` + submit `disabled=true`; click en label → `true` + habilitado; submit → `/` → proxy → `/login`; click en «¿Olvidaste tu contraseña?» permanece en `/login` (`LoginForm.tsx:125-129`, sin handler); `screens/activate-desktop-1440.png`, `screens/activate-mobile-390.png` |
+| 15 | Flujo de login 1440 y 390 sin overflow horizontal ni errores en consola; el error inline no rompe el layout | ✅ | Overflow `false` en todos los estados: 1440 (scrollWidth 1440/1440, feed 1430/1440) y 390 (390/390, feed/activate 381/390); error inline dentro del form (390: error [24..366] = form [24..366]; 1440: [893..1285]); consola solo con los 400 esperados de credenciales inválidas, 0 `pageerror`, 0 errores inesperados, 0 warnings de app, 0 hydration mismatch en contexto aislado; `console/desktop-1440-console.log`, `console/mobile-390-console.log` |
+| 16 | Nombres de archivos, componentes, tipos y variables en inglés; copy visible en español | ✅ | `LoginForm`, `LogoutButton`, `AuthUser`, `getCurrentUser`, `requireAuth`, `AUTH_ROUTES`, `isAuthRoute`, `redirectWithSession`, `handleSubmit`, `getLoginErrorMessage`, `pending`/`error`; copy visible `Ingresando…`, `Email o contraseña incorrectos.`, `Ingresá tu email y tu contraseña.`, `Cerrar sesión` |
+| 17 | `npm run lint`, `npx tsc --noEmit` y `npm run build` pasan | ✅ | `npm run lint` exit 0 (0 errores; 4 warnings preexistentes en `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`); `npx tsc --noEmit` exit 0; `npm run build` exit 0 |
+| 18 | Nada de `references/` se importa desde `app/` ni se modifica | ✅ | Sin coincidencias de `references` en `app/ components/ utils/ lib/ data/`; `git diff --name-only main...HEAD -- references` vacío; `git status` limpio |
+
+**Arreglos aplicados:** ninguno — no se modificó código de la app; sólo se marcó el checklist, se actualizaron los artefactos de verificación en `.playwright-mcp/spec-09-email-password-auth/` y se copió la evidencia visual a `specs/assets/09-email-password-auth/`.
+
+**Observaciones (fuera de los criterios, sin cambios):**
+
+1. **Prefetch 404 solo en producción (`npx next start -p 3001`)**: en el smoke test de producción, el prefetch autenticado de `/activate` (que el proxy redirige `307` a `/`) hace que el cliente de Next.js reproduzca `/?_rsc=…` y registre 404 en consola (`Failed to load resource: 404`). La navegación real no se ve afectada y en `npm run dev` no ocurre. Es el comportamiento documentado de Next.js al seguir redirects de proxy en prefetches (`/vercel/next.js` vía Context7, `fetch-server-response`), no código de esta spec; queda anotado por si se exige consola limpia en producción.
+2. **Aviso de hidratación en el perfil de Chrome compartido (entorno)**: en el perfil de navegador con extensiones aparece un hydration mismatch (`style={{caret-color:"transparent"}}` inyectado en inputs/textarea) y el overlay de dev tools tapa el botón de logout del drawer. En contextos aislados nuevos no hay ningún hydration mismatch (`console/*-console.log`), y en producción no existe overlay y el click funciona nativamente; no proviene del código de la app.
+3. **Warnings de lint preexistentes**: los 4 warnings de `npm run lint` están en `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`, fuera del alcance de esta spec.
 
 ## Decisiones tomadas y descartadas
 
@@ -141,3 +176,8 @@ Referencias consultadas (Context7 + docs locales de Next.js 16.5.3): `/vercel/ne
 - Agregar login social, OTP o magic link.
 
 Cada una de esas cosas, si llega, va en su propia spec.
+
+## Evidencia visual
+
+![Login desktop 1440 con error inline](assets/09-email-password-auth/login-empty-error-desktop-1440.png)
+![Drawer mobile 390 con botón Cerrar sesión](assets/09-email-password-auth/mobile-drawer-logout-390.png)
