@@ -1,15 +1,18 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { PostComposerProvider } from "@/components/home/PostComposerProvider";
 import { PostsProvider } from "@/components/home/PostsProvider";
 import { ChildrenProvider } from "@/components/kids/ChildrenProvider";
 import { MobileTopBar } from "@/components/ui/MobileTopBar";
 import { Sidebar } from "@/components/ui/Sidebar";
+import { requireAuth } from "@/utils/supabase/auth";
 
 interface AppLayoutProps {
   children: ReactNode;
 }
 
-export default function AppLayout({ children }: AppLayoutProps) {
+async function AuthenticatedShell({ children }: AppLayoutProps) {
+  await requireAuth();
+
   return (
     <ChildrenProvider>
       <PostsProvider>
@@ -26,5 +29,13 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </PostComposerProvider>
       </PostsProvider>
     </ChildrenProvider>
+  );
+}
+
+export default function AppLayout({ children }: AppLayoutProps) {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-cream" />}>
+      <AuthenticatedShell>{children}</AuthenticatedShell>
+    </Suspense>
   );
 }
