@@ -1,4 +1,4 @@
-import { children as mockChildren, type Child } from "@/data/mock";
+import type { Child } from "@/data/mock";
 import type { ChildRow, KidsRoomRow } from "@/utils/supabase/kids";
 import {
   avatarToneOrder,
@@ -63,7 +63,6 @@ export function sortChildRows(rows: ChildRow[]): ChildRow[] {
 }
 
 export function mapChildRow(row: ChildRow): Child {
-  const mockChild = mockChildren.find((item) => item.name === row.full_name);
   const medicalNotes = row.medical_notes?.trim();
   const trimmedName = row.full_name.trim();
   const initial =
@@ -81,7 +80,7 @@ export function mapChildRow(row: ChildRow): Child {
     birthDateLabel: formatBirthDateLabel(row.birth_date),
     joinedLabel: formatJoinedDateLabel(row.enrolled_at),
     ...(medicalNotes ? { medicalNotes } : {}),
-    parents: mockChild ? [...mockChild.parents] : [],
+    parents: [],
   };
 }
 

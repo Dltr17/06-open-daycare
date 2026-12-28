@@ -1,8 +1,21 @@
 import { ActivateForm } from "@/components/auth/ActivateForm";
-import { InviteCard } from "@/components/auth/InviteCard";
 import { SunIcon } from "@/components/ui/icons";
+import { normalizeInvitationCode } from "@/components/kids/parentFormat";
 
-export default function ActivatePage() {
+export const instant = false;
+
+interface ActivatePageProps {
+  searchParams: Promise<{ code?: string | string[] }>;
+}
+
+export default async function ActivatePage({
+  searchParams,
+}: ActivatePageProps) {
+  const params = await searchParams;
+  const rawCode = Array.isArray(params.code) ? params.code[0] : params.code;
+  const initialCode =
+    typeof rawCode === "string" ? normalizeInvitationCode(rawCode) : "";
+
   return (
     <div className="flex min-h-dvh items-center justify-center p-10">
       <div className="w-full max-w-[440px]">
@@ -16,8 +29,7 @@ export default function ActivatePage() {
           Te invitaron a seguir el día de tu hijo. Creá tu contraseña para
           activar la cuenta.
         </p>
-        <InviteCard className="mb-[22px]" />
-        <ActivateForm />
+        <ActivateForm key={initialCode} initialCode={initialCode} />
       </div>
     </div>
   );

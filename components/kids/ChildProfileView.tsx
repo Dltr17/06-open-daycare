@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Child } from "@/data/mock";
+import type { Child, LinkedParent } from "@/data/mock";
 import { AllergyNotice } from "./AllergyNotice";
 import type { KidsRoom } from "./childMapper";
 import { ChildInfoCard } from "./ChildInfoCard";
@@ -10,9 +10,14 @@ import { ArrowLeftIcon, SunIcon } from "@/components/ui/icons";
 interface ChildProfileViewProps {
   child: Child;
   room: KidsRoom;
+  parents: LinkedParent[];
 }
 
-export function ChildProfileView({ child, room }: ChildProfileViewProps) {
+export function ChildProfileView({
+  child,
+  room,
+  parents,
+}: ChildProfileViewProps) {
   return (
     <div className="mx-auto w-full max-w-[820px] px-4 pt-6 pb-20 lg:px-10 lg:pt-[34px] lg:pb-20">
       <Link
@@ -38,7 +43,10 @@ export function ChildProfileView({ child, room }: ChildProfileViewProps) {
             <SunIcon width={18} height={18} />
             Resumen del día
           </a>
-          <LinkedParentsCard child={child} />
+          <LinkedParentsCard
+            child={{ id: child.id, name: child.name }}
+            parents={parents}
+          />
         </div>
       </div>
     </div>

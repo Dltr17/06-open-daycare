@@ -48,3 +48,14 @@ Pendientes: avisos, mi cuenta, login, crear publicación y detalle de publicaci�
 - `specs/` — specs de cada feature
 
 No hay tests ni CI.
+
+## Invitaciones y activación (SPEC 14)
+
+Para probar el flujo real de invitación y activación de padres:
+
+- En Supabase Auth: proveedor **Email** habilitado y **Confirm email** desactivado (para que `signUp` devuelva sesión inmediata).
+- En `.env.local` (gitignored), además de las variables de Supabase:
+  - `RESEND_API_KEY`: clave de Resend.
+  - `RESEND_FROM_EMAIL`: remitente, p. ej. `OpenDayCare <onboarding@resend.dev>` para pruebas.
+  - `APP_URL`: origen usado en el enlace del correo, p. ej. `http://localhost:3000`.
+- Con `onboarding@resend.dev` Resend solo entrega a la dirección dueña de la cuenta; para otros destinatarios se requiere un dominio verificado. Ninguna de estas variables lleva `NEXT_PUBLIC_`.

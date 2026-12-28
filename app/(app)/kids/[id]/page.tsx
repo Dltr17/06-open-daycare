@@ -18,5 +18,11 @@ export default async function ChildProfilePage({
     notFound();
   }
 
-  return <ChildProfileView child={profile.child} room={profile.room} />;
+  return (
+    <ChildProfileView
+      child={profile.child}
+      room={profile.room}
+      parents={profile.parents}
+    />
+  );
 }

@@ -1,9 +1,15 @@
-import type { Child, LinkedParent, ParentStatus } from "@/data/mock";
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import type { LinkedParent, ParentStatus } from "@/data/mock";
 import { PlusIcon } from "@/components/ui/icons";
 import { parentAvatarToneStyles } from "./avatarTones";
+import { LinkParentModal } from "./LinkParentModal";
 
 interface LinkedParentsCardProps {
-  child: Child;
+  child: { id: string; name: string };
+  parents: LinkedParent[];
 }
 
 const statusStyles: Record<
@@ -49,21 +55,25 @@ function parentRow(parent: LinkedParent) {
   );
 }
 
-export function LinkedParentsCard({ child }: LinkedParentsCardProps) {
+export function LinkedParentsCard({ child, parents }: LinkedParentsCardProps) {
+  const router = useRouter();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
   return (
     <div className="rounded-[16px] border border-line bg-surface px-[18px] py-4">
       <div className="mb-[14px] text-[12.5px] font-extrabold tracking-[0.8px] text-[#8A7C6D]">
         PADRES VINCULADOS
       </div>
       <div className="flex flex-col gap-[14px]">
-        {child.parents.length === 0 ? (
+        {parents.length === 0 ? (
           <p className="m-0 text-[13.5px] text-muted">
             Sin padres vinculados.
           </p>
         ) : null}
-        {child.parents.map((parent) => parentRow(parent))}
+        {parents.map((parent) => parentRow(parent))}
         <button
           type="button"
+          onClick={() => setIsModalOpen(true)}
           className="flex cursor-pointer items-center gap-3 pt-2 text-left"
         >
           <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full border-[1.5px] border-dashed border-[#D8CBBA] text-[#B0A290]">
@@ -74,6 +84,12 @@ export function LinkedParentsCard({ child }: LinkedParentsCardProps) {
           </span>
         </button>
       </div>
+      <LinkParentModal
+        open={isModalOpen}
+        child={child}
+        onClose={() => setIsModalOpen(false)}
+        onInvited={() => router.refresh()}
+      />
     </div>
   );
 }
