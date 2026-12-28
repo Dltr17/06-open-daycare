@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { POST_KIND_OPTIONS, type PostKind } from "@/data/mock";
@@ -27,9 +28,52 @@ const VALIDATION_MESSAGES = {
 } as const;
 
 const VALID_KINDS = new Set<string>(POST_KIND_OPTIONS.map((option) => option.kind));
+const MAX_POST_PHOTOS = 3;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const PHOTO_EXTENSIONS: Record<string, string> = {
+  "image/webp": "webp",
+  "image/jpeg": "jpg",
+};
 
 function isPostKind(value: string): value is PostKind {
   return VALID_KINDS.has(value);
+}
+
+interface PhotoDimension {
+  width: number | null;
+  height: number | null;
+}
+
+function parsePhotoDimensions(formData: FormData): PhotoDimension[] {
+  const raw = formData.get("photoDimensions");
+  if (typeof raw !== "string") {
+    return [];
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.slice(0, MAX_POST_PHOTOS).map((item) => {
+      const dimension = item as Partial<PhotoDimension> | null;
+      const width =
+        typeof dimension?.width === "number" &&
+        Number.isInteger(dimension.width) &&
+        dimension.width > 0
+          ? dimension.width
+          : null;
+      const height =
+        typeof dimension?.height === "number" &&
+        Number.isInteger(dimension.height) &&
+        dimension.height > 0
+          ? dimension.height
+          : null;
+      return { width, height };
+    });
+  } catch {
+    return [];
+  }
 }
 
 function parseAudienceChildIds(formData: FormData): string[] | null {
@@ -79,6 +123,11 @@ export async function createPost(
     typeof rawBody === "string"
       ? rawBody.trim().replace(/\s+/g, " ")
       : "";
+  const photos = formData
+    .getAll("photos")
+    .filter((item): item is File => item instanceof File && item.size > 0)
+    .slice(0, MAX_POST_PHOTOS);
+  const photoDimensions = parsePhotoDimensions(formData);
 
   if (audienceChildIds === null) {
     return {
@@ -181,8 +230,47 @@ export async function createPost(
       }
     }
 
+    let skippedPhotos = 0;
+    for (let index = 0; index < photos.length; index += 1) {
+      const photo = photos[index];
+      const extension = PHOTO_EXTENSIONS[photo.type];
+      if (!extension || photo.size > MAX_PHOTO_BYTES) {
+        skippedPhotos += 1;
+        continue;
+      }
+
+      const path = `${user.daycare.id}/${postId}/${randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage
+        .from("post-photos")
+        .upload(path, new Uint8Array(await photo.arrayBuffer()), {
+          contentType: photo.type,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        skippedPhotos += 1;
+        continue;
+      }
+
+      const dimension = photoDimensions[index] ?? { width: null, height: null };
+      const { error: photoRowError } = await supabase
+        .from("post_photos")
+        .insert({
+          post_id: postId,
+          url: path,
+          width: dimension.width,
+          height: dimension.height,
+          position: index,
+        });
+
+      if (photoRowError) {
+        await supabase.storage.from("post-photos").remove([path]);
+        skippedPhotos += 1;
+      }
+    }
+
     revalidatePath("/");
-    return { ok: true, id: postId, skippedPhotos: 0 };
+    return { ok: true, id: postId, skippedPhotos };
   } catch (error) {
     const message =
       error instanceof Error ? error.message : VALIDATION_MESSAGES.generic;
