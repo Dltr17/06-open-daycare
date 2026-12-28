@@ -80,8 +80,8 @@ export function PostDetailCard({
                   href={`/posts/${post.id}/photos/${photo.id}`}
                   aria-label={`Ver ${photoLabel.toLowerCase()}`}
                   className={`flex flex-col items-center justify-center gap-2 overflow-hidden rounded-[16px] border-[1.5px] border-[#DBCDBA] bg-[#F4ECE1] text-[#B0A290] ${
-                    photoCount === 1 ? "h-[280px]" : "h-[200px]"
-                  }`}
+                    photo.url ? "border-solid" : "border-dashed"
+                  } ${photoCount === 1 ? "h-[280px]" : "h-[200px]"}`}
                 >
                   {photo.url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -92,7 +92,7 @@ export function PostDetailCard({
                     />
                   ) : (
                     <>
-                      <PhotoIcon />
+                      <PhotoIcon width={34} height={34} strokeWidth={1.6} />
                       <span className="text-[14px]">{photoLabel}</span>
                     </>
                   )}

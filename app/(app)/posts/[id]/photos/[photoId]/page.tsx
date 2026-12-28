@@ -57,7 +57,7 @@ export default async function PostPhotoPage({ params }: PostPhotoPageProps) {
             />
           ) : (
             <>
-              <PhotoIcon />
+              <PhotoIcon width={48} height={48} strokeWidth={1.4} />
               <span className="text-[15px]">{photoLabel}</span>
             </>
           )}
