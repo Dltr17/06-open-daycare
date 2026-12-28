@@ -38,13 +38,13 @@
 - `ChildProfileHeader` recibe `room: KidsRoom` y muestra `${child.age} años · ${room.name}` sin consultar `rooms` del mock.
 - `ChildInfoCard` recibe `room: KidsRoom` y usa `room.shortName` en la fila «Sala» sin consultar `rooms` del mock.
 - `AllergyNotice` no cambia: el aviso sale solo de datos reales (`allergies` de `allergy_tags` y `medicalNotes` de `medical_notes`). `mapChildRow` deja de inyectar `allergyNote` del mock; conserva `parents` del mock por coincidencia exacta de `full_name`.
-- `LinkedParentsCard`: conserva el título `PADRES VINCULADOS`, las filas de padres mock por `full_name` y el vacío `Sin padres vinculados.`. Se elimina la acción «Vincular otro padre»: sin botón, sin `LinkParentModal`, sin `useChildren` ni estado; pasa a ser componente de servidor.
+- `LinkedParentsCard`: conserva el título `PADRES VINCULADOS`, las filas de padres mock por `full_name`, el vacío `Sin padres vinculados.` y el botón visual «Vincular otro padre» sin funcionalidad (sin `onClick`, sin `LinkParentModal`, sin `useChildren` ni estado); pasa a ser componente de servidor.
 - `ChildrenProvider` se mantiene montado en `app/(app)/layout.tsx` sin cambios de contrato para `PostsProvider` y `CreatePostModal` (chips mock `PARA`). `ChildProfileView` deja de consumirlo.
 - Sin migraciones, sin cambios de esquema, RLS, políticas ni datos; `data/mock.ts` no se modifica; sin nuevas variables de entorno; nombres y tipos en inglés, copy visible en español.
 
 **Fuera de alcance (para futuras specs):**
 
-- Persistencia real de padres (`parent_children`, invitaciones reales) y el retorno de «Vincular otro padre» al perfil: vuelve en la spec de padres. `LinkParentModal.tsx`, `parentFormat.ts` y `ChildrenProvider.inviteParent` se conservan sin consumidores en el perfil, no se borran.
+- Persistencia real de padres (`parent_children`, invitaciones reales) y la funcionalidad del botón «Vincular otro padre»: vuelve en la spec de padres. `LinkParentModal.tsx`, `parentFormat.ts` y `ChildrenProvider.inviteParent` se conservan sin consumidores en el perfil, no se borran.
 - Editar niño, borrar, archivar o filtrar por `status`; `photo_consent` e imágenes.
 - Página 404 personalizada y redirecciones desde slugs antiguos.
 - Cambios en el listado `/kids` (búsqueda, orden, salas), feed, `PageHeader`, `room.children`, chips `PARA`, `/login` o `/activate`.
@@ -82,7 +82,7 @@ Convenciones:
 1. Agregar `ChildProfileRow`, `ChildProfileData` y `getChildProfile(id)` en `utils/supabase/kids.ts` con validación de UUID, `io()`, `requireAuth()`, consulta con `rooms(id, name)` embebido, `.maybeSingle()` y mapeo. Sin consumidores todavía; `npx tsc --noEmit` pasa.
 2. En `components/kids/childMapper.ts`, quitar la inyección de `allergyNote` del mock en `mapChildRow` y conservar solo `parents` por `full_name`. `npm run lint` y `npx tsc --noEmit` pasan.
 3. Convertir `app/(app)/kids/[id]/page.tsx` en página de servidor que use `getChildProfile`, quite `searchParams` y el import de `data/mock.ts`, y llame a `notFound()` si devuelve `null`. Actualizar `ChildProfileView` (sin `"use client"`, sin `useChildren`, sin estado vacío) y pasar `room: KidsRoom` a `ChildProfileHeader` y `ChildInfoCard`. Prueba manual: UUID de Mateo (`098a64f5-…`) muestra «3 años · Sala Lunas», Tomás muestra Sala Estrellas, Maria Victoria abre su perfil real; `/kids/mateo-fernandez` y un UUID inventado dan 404.
-4. Simplificar `LinkedParentsCard`: quitar botón «Vincular otro padre», `LinkParentModal`, `useChildren` y estado; mantener lista de padres y vacío. Prueba manual: el perfil muestra los padres de Mateo y Tomás, «Sin padres vinculados.» en Valentina y Maria Victoria, sin errores en consola.
+4. Simplificar `LinkedParentsCard`: conservar el botón «Vincular otro padre» solo de forma visual (sin `onClick`, sin `LinkParentModal`), quitar `useChildren` y estado; mantener lista de padres y vacío. Prueba manual: el perfil muestra los padres de Mateo y Tomás, «Sin padres vinculados.» en Valentina y Maria Victoria, el botón visible sin acción, sin errores en consola.
 5. En `ChildCard`, cambiar el `href` a `/kids/${child.id}` y eliminar `?created=1`, `isCreated`, `mockChildren` y `slugifyChildName`. Prueba manual: los enlaces de `/kids` son UUID para los 9 niños y cada uno abre su perfil.
 6. Verificar con `npm run lint`, `npx tsc --noEmit` y `npm run build`, y con Playwright MCP a 1440px y 390px usando `staff@salasoles.test` / `Password123!`: enlaces UUID, perfiles reales de los 9 niños, 404 de slug antiguo y UUID inexistente, `?created=1` ignorado, ausencia de errores de consola y overflow. Guardar artefactos en `.playwright-mcp/spec-13-perfil-de-nino-por-uuid/` (`screens/`, `compare/`, `snapshots/`, `console/`). No se crean ni borran filas.
 
@@ -96,7 +96,7 @@ Convenciones:
 - [ ] `/kids/098a64f5-d08a-42f7-a69a-1c4e422afd18` (Mateo Fernández) muestra «3 años · Sala Lunas», fecha de nacimiento «12 mar 2022», sala «Lunas» e ingreso «feb 2025»; Tomás Díaz muestra «Sala Estrellas» e «Intolerancia a la lactosa…»; Maria Victoria abre su perfil real con «Sala Estrellas», «Sin padres vinculados.» y sin notas de alergia.
 - [ ] El aviso de alergias y notas sale solo de `allergy_tags` y `medical_notes`, cada texto una sola vez en Mateo y Tomás; un niño sin alergias ni notas no muestra el aviso.
 - [ ] `ChildProfileView` ya no es cliente ni usa `useChildren`/`getChild`; `app/(app)/kids/[id]/page.tsx` no importa `data/mock.ts` ni lee `searchParams`; `/kids/<uuid>?created=1` renderiza el mismo perfil ignorando el parámetro.
-- [ ] `LinkedParentsCard` muestra padres mock por `full_name` o «Sin padres vinculados.» y ya no renderiza el botón «Vincular otro padre» ni monta `LinkParentModal`.
+- [ ] `LinkedParentsCard` muestra padres mock por `full_name` o «Sin padres vinculados.», conserva el botón «Vincular otro padre» sin funcionalidad (sin `onClick`) y no monta `LinkParentModal` ni usa `useChildren` o estado.
 - [ ] `getChildProfile` devuelve `null` para ids inválidos/inexistentes, lanza en errores reales de Supabase y devuelve `{ child, room }` con `child.id` y `room.id` UUID reales y `room.shortName` sin el prefijo «Sala ».
 - [ ] `mapChildRow` ya no copia `allergyNote` del mock y conserva `parents` del mock por coincidencia exacta de `full_name`.
 - [ ] No hay migraciones ni cambios en `supabase/`, `public.childrens`, `public.rooms`, `data/mock.ts`, `ChildrenProvider` ni en el feed/`CreatePostModal`; la base sigue con las 9 filas.
@@ -109,7 +109,7 @@ Convenciones:
 - **Sí:** validar formato UUID antes de consultar y responder 404 para slugs antiguos, ids malformados y UUID inexistentes; sin redirecciones (confirmado por el usuario).
 - **Sí:** 404 con la página por defecto de Next vía `notFound()`, sin `not-found.tsx` (confirmado).
 - **Sí:** eliminar `?created=1` de `ChildCard` y de la página; si llega en una URL, se ignora (confirmado).
-- **Sí:** padres mock por `full_name` solo para presentación, como en `/kids`; se elimina la acción «Vincular otro padre» del perfil en esta spec (confirmado) y queda para la spec de `parent_children`.
+- **Sí:** padres mock por `full_name` solo para presentación, como en `/kids`; se conserva el botón «Vincular otro padre» únicamente de forma visual, sin funcionalidad, y su comportamiento queda para la spec de `parent_children` (confirmado por el usuario).
 - **Sí:** aviso de alergias/notas solo desde Supabase y se quita `allergyNote` del mock en `mapChildRow` (confirmado).
 - **Sí:** sala real pasada como prop `room: KidsRoom` a cabecera y ficha; ya no se busca la sala en `rooms` del mock.
 - **Sí:** `ChildProfileView`, `ChildProfileHeader`, `ChildInfoCard` y `LinkedParentsCard` pasan a componentes de servidor; `LinkedParentsCard` deja de tener estado.
@@ -126,12 +126,12 @@ Convenciones:
 | `cacheComponents: true` con lectura de cookies en `/kids/[id]` | Mantener `export const instant = false` y la página dentro del `<Suspense>` del layout; validar con `npm run build` y con 200/404 reales. |
 | `notFound()` después de una lectura dinámica en PPR | Verificar en runtime que UUID inexistente y slug antiguo devuelven HTTP 404 y la página por defecto. |
 | Enlaces antiguos guardados (`/kids/mateo-fernandez`, `?created=1`) cambian de comportamiento | Aceptado y documentado: slug e id inválido dan 404; `?created=1` se ignora y el UUID sigue funcionando. |
-| `LinkedParentsCard` vuelve a depender del provider y falla con UUID reales | Eliminar la acción y el uso de `useChildren`; el componente solo pinta props del servidor. |
+| `LinkedParentsCard` vuelve a depender del provider y falla con UUID reales | Botón sin `onClick` y sin `useChildren`; el componente solo pinta props del servidor. |
 | Quitar `allergyNote` del mapper rompe algún consumidor | Solo el perfil lo usaba; los datos reales ya traen el texto en `medical_notes`; los niños mock conservan su campo para el provider. |
 
 ## Lo que NO está en esta spec
 
-- Invitaciones reales, `parent_children` y «Vincular otro padre» en el perfil.
+- Invitaciones reales, `parent_children` y la funcionalidad de «Vincular otro padre» en el perfil (el botón visual se conserva).
 - Editar, borrar, archivar o filtrar niños por `status`; `photo_consent` e imágenes.
 - 404 personalizado y redirecciones desde slugs antiguos.
 - Cambios en `/kids` (búsqueda, orden, salas), feed, `PageHeader`, chips `PARA`, `/login` o `/activate`.

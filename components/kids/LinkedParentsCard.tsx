@@ -1,4 +1,5 @@
 import type { Child, LinkedParent, ParentStatus } from "@/data/mock";
+import { PlusIcon } from "@/components/ui/icons";
 import { parentAvatarToneStyles } from "./avatarTones";
 
 interface LinkedParentsCardProps {
@@ -61,6 +62,17 @@ export function LinkedParentsCard({ child }: LinkedParentsCardProps) {
           </p>
         ) : null}
         {child.parents.map((parent) => parentRow(parent))}
+        <button
+          type="button"
+          className="flex cursor-pointer items-center gap-3 pt-2 text-left"
+        >
+          <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full border-[1.5px] border-dashed border-[#D8CBBA] text-[#B0A290]">
+            <PlusIcon />
+          </span>
+          <span className="text-[14.5px] font-extrabold text-coral-deep">
+            Vincular otro padre
+          </span>
+        </button>
       </div>
     </div>
   );
