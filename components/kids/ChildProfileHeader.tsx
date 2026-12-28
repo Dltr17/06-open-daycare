@@ -5,9 +5,14 @@ import type { KidsRoom } from "./childMapper";
 interface ChildProfileHeaderProps {
   child: Child;
   room: KidsRoom;
+  canManage: boolean;
 }
 
-export function ChildProfileHeader({ child, room }: ChildProfileHeaderProps) {
+export function ChildProfileHeader({
+  child,
+  room,
+  canManage,
+}: ChildProfileHeaderProps) {
   return (
     <div className="flex flex-wrap items-center gap-[18px]">
       <div
@@ -23,12 +28,14 @@ export function ChildProfileHeader({ child, room }: ChildProfileHeaderProps) {
           {child.age} años · {room.name}
         </p>
       </div>
-      <a
-        href="#"
-        className="flex-none rounded-[12px] border-[1.5px] border-line bg-surface px-4 py-[9px] text-[14px] font-bold text-nav"
-      >
-        Editar
-      </a>
+      {canManage ? (
+        <a
+          href="#"
+          className="flex-none rounded-[12px] border-[1.5px] border-line bg-surface px-4 py-[9px] text-[14px] font-bold text-nav"
+        >
+          Editar
+        </a>
+      ) : null}
     </div>
   );
 }

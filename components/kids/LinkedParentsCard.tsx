@@ -10,6 +10,7 @@ import { LinkParentModal } from "./LinkParentModal";
 interface LinkedParentsCardProps {
   child: { id: string; name: string };
   parents: LinkedParent[];
+  canManage: boolean;
 }
 
 const statusStyles: Record<
@@ -55,7 +56,11 @@ function parentRow(parent: LinkedParent) {
   );
 }
 
-export function LinkedParentsCard({ child, parents }: LinkedParentsCardProps) {
+export function LinkedParentsCard({
+  child,
+  parents,
+  canManage,
+}: LinkedParentsCardProps) {
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -71,25 +76,29 @@ export function LinkedParentsCard({ child, parents }: LinkedParentsCardProps) {
           </p>
         ) : null}
         {parents.map((parent) => parentRow(parent))}
-        <button
-          type="button"
-          onClick={() => setIsModalOpen(true)}
-          className="flex cursor-pointer items-center gap-3 pt-2 text-left"
-        >
-          <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full border-[1.5px] border-dashed border-[#D8CBBA] text-[#B0A290]">
-            <PlusIcon />
-          </span>
-          <span className="text-[14.5px] font-extrabold text-coral-deep">
-            Vincular otro padre
-          </span>
-        </button>
+        {canManage ? (
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="flex cursor-pointer items-center gap-3 pt-2 text-left"
+          >
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full border-[1.5px] border-dashed border-[#D8CBBA] text-[#B0A290]">
+              <PlusIcon />
+            </span>
+            <span className="text-[14.5px] font-extrabold text-coral-deep">
+              Vincular otro padre
+            </span>
+          </button>
+        ) : null}
       </div>
-      <LinkParentModal
-        open={isModalOpen}
-        child={child}
-        onClose={() => setIsModalOpen(false)}
-        onInvited={() => router.refresh()}
-      />
+      {canManage ? (
+        <LinkParentModal
+          open={isModalOpen}
+          child={child}
+          onClose={() => setIsModalOpen(false)}
+          onInvited={() => router.refresh()}
+        />
+      ) : null}
     </div>
   );
 }

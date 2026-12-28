@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { ChildProfileView } from "@/components/kids/ChildProfileView";
+import { isStaffRole, requireAppUser } from "@/utils/supabase/auth";
 import { getChildProfile } from "@/utils/supabase/kids";
 
 export const instant = false;
@@ -12,7 +13,10 @@ export default async function ChildProfilePage({
   params,
 }: ChildProfilePageProps) {
   const { id } = await params;
-  const profile = await getChildProfile(id);
+  const [profile, user] = await Promise.all([
+    getChildProfile(id),
+    requireAppUser(),
+  ]);
 
   if (!profile) {
     notFound();
@@ -23,6 +27,7 @@ export default async function ChildProfilePage({
       child={profile.child}
       room={profile.room}
       parents={profile.parents}
+      canManage={isStaffRole(user.role)}
     />
   );
 }

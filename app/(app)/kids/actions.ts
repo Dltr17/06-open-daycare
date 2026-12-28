@@ -6,7 +6,7 @@ import {
   normalizeAllergyTags,
   parseLocalDate,
 } from "@/components/kids/childFormat";
-import { requireAuth } from "@/utils/supabase/auth";
+import { isStaffRole, requireAppUser } from "@/utils/supabase/auth";
 import { createClient } from "@/utils/supabase/server";
 
 export interface NewChildInput {
@@ -37,7 +37,10 @@ const VALIDATION_MESSAGES = {
 export async function createChild(
   input: NewChildInput,
 ): Promise<CreateChildResult> {
-  await requireAuth();
+  const user = await requireAppUser();
+  if (!isStaffRole(user.role)) {
+    return { ok: false, error: VALIDATION_MESSAGES.forbidden };
+  }
 
   const name =
     typeof input?.name === "string"

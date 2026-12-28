@@ -1,10 +1,11 @@
 import { PlusIcon } from "@/components/ui/icons";
 
 interface KidsHeaderProps {
+  canManage: boolean;
   onAddClick?: () => void;
 }
 
-export function KidsHeader({ onAddClick }: KidsHeaderProps) {
+export function KidsHeader({ canManage, onAddClick }: KidsHeaderProps) {
   return (
     <div className="mb-[22px] flex flex-wrap items-end justify-between gap-4">
       <div>
@@ -15,14 +16,16 @@ export function KidsHeader({ onAddClick }: KidsHeaderProps) {
           Niños
         </h1>
       </div>
-      <button
-        type="button"
-        onClick={onAddClick}
-        className="flex items-center gap-2 rounded-[14px] bg-[linear-gradient(180deg,#F4977E,#EE8164)] px-[18px] py-[11px] text-[14.5px] font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(238,129,100,0.7)]"
-      >
-        <PlusIcon />
-        Agregar niño
-      </button>
+      {canManage ? (
+        <button
+          type="button"
+          onClick={onAddClick}
+          className="flex items-center gap-2 rounded-[14px] bg-[linear-gradient(180deg,#F4977E,#EE8164)] px-[18px] py-[11px] text-[14.5px] font-extrabold text-white shadow-[0_8px_18px_-8px_rgba(238,129,100,0.7)]"
+        >
+          <PlusIcon />
+          Agregar niño
+        </button>
+      ) : null}
     </div>
   );
 }

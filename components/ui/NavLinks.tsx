@@ -3,15 +3,33 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navItems } from "@/data/mock";
+import type { UserRole } from "@/utils/user";
 import { BellIcon, ChildrenIcon, HomeIcon, UserIcon } from "./icons";
 
 const navIcons = [HomeIcon, ChildrenIcon, BellIcon, UserIcon];
 
-function NavList({ pathname }: { pathname: string | null }) {
+const navEntries = navItems.map((item, index) => ({
+  item,
+  Icon: navIcons[index] ?? HomeIcon,
+}));
+
+const parentNavEntries = navEntries.filter(
+  ({ item }) => item.href === "/" || item.href === "/kids",
+);
+
+function NavList({
+  pathname,
+  role,
+}: {
+  pathname: string | null;
+  role: UserRole;
+}) {
+  const entries =
+    role === "staff" || role === "admin" ? navEntries : parentNavEntries;
+
   return (
     <nav className="flex flex-1 flex-col gap-1">
-      {navItems.map((item, index) => {
-        const Icon = navIcons[index] ?? HomeIcon;
+      {entries.map(({ item, Icon }) => {
         const isActive =
           pathname !== null &&
           item.href !== "#" &&
@@ -38,12 +56,12 @@ function NavList({ pathname }: { pathname: string | null }) {
   );
 }
 
-export function NavLinks() {
+export function NavLinks({ role }: { role: UserRole }) {
   const pathname = usePathname();
 
-  return <NavList pathname={pathname} />;
+  return <NavList pathname={pathname} role={role} />;
 }
 
-export function NavLinksFallback() {
-  return <NavList pathname={null} />;
+export function NavLinksFallback({ role }: { role: UserRole }) {
+  return <NavList pathname={null} role={role} />;
 }
