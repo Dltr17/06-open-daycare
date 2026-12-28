@@ -1,7 +1,9 @@
+import Link from "next/link";
 import {
   CommentIcon,
   HeartIcon,
   MegaphoneIcon,
+  PhotoIcon,
 } from "@/components/ui/icons";
 import type { FeedPost } from "@/utils/supabase/posts";
 import { PostKindBadge } from "./PostKindBadge";
@@ -42,9 +44,11 @@ export function PostCard({ post, canEdit }: PostCardProps) {
       <div className="mb-2.5 text-[12.5px] text-muted">
         Para: {post.audience}
       </div>
-      <p className="m-0 text-[15.5px] leading-[1.55] text-post-body">
-        {post.body}
-      </p>
+      <Link href={`/posts/${post.id}`} className="block">
+        <p className="m-0 text-[15.5px] leading-[1.55] text-post-body">
+          {post.body}
+        </p>
+      </Link>
 
       {post.photos.length > 0 ? (
         <div
@@ -57,22 +61,31 @@ export function PostCard({ post, canEdit }: PostCardProps) {
           }`}
         >
           {post.photos.slice(0, 3).map((photo, index) => (
-            <a
+            <Link
               key={photo.id}
-              href="#"
+              href={`/posts/${post.id}/photos/${photo.id}`}
               aria-label={`Ver foto ${index + 1} de la publicación`}
-              className="block overflow-hidden rounded-[16px] border border-[#ECE0D0] bg-[#F4ECE1]"
+              className={`flex flex-col items-center justify-center gap-2 overflow-hidden rounded-[16px] border-[1.5px] border-[#DBCDBA] bg-[#F4ECE1] text-[#B0A290] ${
+                post.photos.length === 1 ? "h-[200px]" : "h-[130px]"
+              }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={photo.url}
-                alt={`Foto ${index + 1} de la publicación`}
-                loading="lazy"
-                className={`w-full object-cover ${
-                  post.photos.length === 1 ? "h-[200px]" : "h-[130px]"
-                }`}
-              />
-            </a>
+              {photo.url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={photo.url}
+                  alt={`Foto ${index + 1} de la publicación`}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <>
+                  <PhotoIcon />
+                  <span className="text-[13px]">
+                    Foto · {index + 1} de {post.photos.length}
+                  </span>
+                </>
+              )}
+            </Link>
           ))}
         </div>
       ) : null}
@@ -82,12 +95,13 @@ export function PostCard({ post, canEdit }: PostCardProps) {
           <HeartIcon />
           0
         </span>
-        <a
-          href="#"
+        <Link
+          href={`/posts/${post.id}`}
+          aria-label="Ver publicación y comentarios"
           className="flex items-center gap-[7px] text-[14px] font-bold text-soft"
         >
           <CommentIcon />0
-        </a>
+        </Link>
         <span className="flex-1" />
         {canEdit ? (
           <a href="#" className="text-[14px] font-extrabold text-coral-deep">
