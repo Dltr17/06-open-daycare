@@ -1,6 +1,6 @@
 # SPEC 14 — Invitaciones reales con Resend y activación del padre por código
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 02, SPEC 05, SPEC 09, SPEC 12, SPEC 13
 > **Fecha:** 2026-12-28
 > **Objetivo:** Vincular padres a niños con invitaciones reales en Supabase, enviando el código por correo con Resend y permitiendo al padre activar su cuenta en `/activate` con código, email y contraseña.
