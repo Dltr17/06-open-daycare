@@ -9,22 +9,24 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import {
-  POST_KIND_OPTIONS,
-  type PostKind,
-} from "@/data/mock";
+import { POST_KIND_OPTIONS, type PostKind } from "@/data/mock";
 import { childAvatarToneStyles } from "@/components/kids/avatarTones";
-import { useChildren } from "@/components/kids/ChildrenProvider";
 import { CloseIcon, PhotoIcon, PlusIcon } from "@/components/ui/icons";
-import { usePosts } from "./PostsProvider";
-import {
-  validateNewPost,
-  type PostValidationErrors,
-} from "./postFormat";
+import { createPost } from "@/app/(app)/actions";
+import { validateNewPost } from "./postFormat";
+import type { ComposerChild } from "./PostComposerProvider";
 
 interface CreatePostModalProps {
   open: boolean;
   onClose: () => void;
+  childrenList: ComposerChild[];
+}
+
+interface ModalErrors {
+  audience?: string;
+  kind?: string;
+  body?: string;
+  form?: string;
 }
 
 interface PhotoPreview {
@@ -32,7 +34,7 @@ interface PhotoPreview {
   name: string;
 }
 
-type ErrorKey = keyof PostValidationErrors;
+type ErrorKey = keyof ModalErrors;
 
 const MAX_PHOTOS = 3;
 
@@ -50,7 +52,11 @@ function revokePhotoUrls(photos: PhotoPreview[]) {
   }
 }
 
-export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
+export function CreatePostModal({
+  open,
+  onClose,
+  childrenList,
+}: CreatePostModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const firstAudienceChipRef = useRef<HTMLButtonElement>(null);
@@ -59,16 +65,14 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { children: childrenList } = useChildren();
-  const { addPost } = usePosts();
-
   const [selectedChildIds, setSelectedChildIds] = useState<string[]>([]);
   const [wholeRoom, setWholeRoom] = useState(false);
   const [kind, setKind] = useState<PostKind | null>(null);
   const [body, setBody] = useState("");
   const [photos, setPhotos] = useState<PhotoPreview[]>([]);
   const photosRef = useRef<PhotoPreview[]>([]);
-  const [errors, setErrors] = useState<PostValidationErrors>({});
+  const [errors, setErrors] = useState<ModalErrors>({});
+  const [submitting, setSubmitting] = useState(false);
 
   function updatePhotos(next: PhotoPreview[]) {
     photosRef.current = next;
@@ -226,8 +230,21 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function focusErrorField(field: "audience" | "kind" | "body" | "form") {
+    if (field === "audience") {
+      (firstAudienceChipRef.current ?? wholeRoomChipRef.current)?.focus();
+    } else if (field === "kind") {
+      firstKindChipRef.current?.focus();
+    } else if (field === "body") {
+      textareaRef.current?.focus();
+    }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) {
+      return;
+    }
 
     const nextErrors = validateNewPost({
       audienceChildIds: selectedChildIds,
@@ -238,30 +255,46 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
     setErrors(nextErrors);
 
     if (nextErrors.audience) {
-      (firstAudienceChipRef.current ?? wholeRoomChipRef.current)?.focus();
+      focusErrorField("audience");
       return;
     }
     if (nextErrors.kind) {
-      firstKindChipRef.current?.focus();
+      focusErrorField("kind");
       return;
     }
     if (nextErrors.body) {
-      textareaRef.current?.focus();
+      focusErrorField("body");
       return;
     }
     if (!kind) {
       return;
     }
 
-    addPost({
-      audienceChildIds: selectedChildIds,
-      wholeRoom,
-      kind,
-      body,
-      photoCount: photosRef.current.length,
-    });
-    resetForm();
-    onClose();
+    const formData = new FormData();
+    formData.set("audienceChildIds", JSON.stringify(selectedChildIds));
+    formData.set("wholeRoom", String(wholeRoom));
+    formData.set("kind", kind);
+    formData.set("body", body);
+
+    setSubmitting(true);
+    try {
+      const result = await createPost(formData);
+      if (!result.ok) {
+        const field = result.field ?? "form";
+        setErrors({ [field]: result.error });
+        focusErrorField(field);
+        return;
+      }
+
+      resetForm();
+      onClose();
+    } catch {
+      setErrors({
+        form: "No pudimos guardar la publicación. Intentá de nuevo.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -298,7 +331,8 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
           </div>
           <button
             type="submit"
-            className="cursor-pointer text-[15px] font-extrabold text-[#D9583C]"
+            disabled={submitting}
+            className="cursor-pointer text-[15px] font-extrabold text-[#D9583C] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Publicar
           </button>
@@ -495,6 +529,12 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
               </button>
             ) : null}
           </div>
+
+          {errors.form ? (
+            <p role="alert" className={errorClassName}>
+              {errors.form}
+            </p>
+          ) : null}
         </div>
       </form>
     </dialog>

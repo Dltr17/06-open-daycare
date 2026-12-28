@@ -9,7 +9,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { AvatarTone } from "@/data/mock";
 import { CreatePostModal } from "./CreatePostModal";
+
+export interface ComposerChild {
+  id: string;
+  name: string;
+  initial: string;
+  avatarTone: AvatarTone;
+}
 
 interface PostComposerContext {
   openCreatePost: () => void;
@@ -22,7 +30,15 @@ const PostComposerContext = createContext<PostComposerContext | null>(null);
 const CreatePostOpenContext = createContext(false);
 const PostComposerCloseContext = createContext<SubscribeToClose | null>(null);
 
-export function PostComposerProvider({ children }: { children: ReactNode }) {
+interface PostComposerProviderProps {
+  children: ReactNode;
+  childrenList: ComposerChild[];
+}
+
+export function PostComposerProvider({
+  children,
+  childrenList,
+}: PostComposerProviderProps) {
   const [open, setOpen] = useState(false);
   const closeListenersRef = useRef(new Set<CloseListener>());
 
@@ -51,7 +67,11 @@ export function PostComposerProvider({ children }: { children: ReactNode }) {
       <PostComposerCloseContext.Provider value={subscribeToClose}>
         <CreatePostOpenContext.Provider value={open}>
           {children}
-          <CreatePostModal open={open} onClose={closeCreatePost} />
+          <CreatePostModal
+            open={open}
+            onClose={closeCreatePost}
+            childrenList={childrenList}
+          />
         </CreatePostOpenContext.Provider>
       </PostComposerCloseContext.Provider>
     </PostComposerContext.Provider>

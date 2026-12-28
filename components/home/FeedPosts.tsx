@@ -1,15 +1,12 @@
-"use client";
-
+import type { FeedPost } from "@/utils/supabase/posts";
 import { PostCard } from "./PostCard";
-import { usePosts } from "./PostsProvider";
 
 interface FeedPostsProps {
+  posts: FeedPost[];
   canEdit: boolean;
 }
 
-export function FeedPosts({ canEdit }: FeedPostsProps) {
-  const { posts } = usePosts();
-
+export function FeedPosts({ posts, canEdit }: FeedPostsProps) {
   return (
     <div className="flex flex-col gap-4">
       {posts.map((post) => (
