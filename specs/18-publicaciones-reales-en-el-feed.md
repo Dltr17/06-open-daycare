@@ -1,6 +1,6 @@
 # SPEC 18 — Publicaciones reales del feed con fotos en Supabase
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 06, SPEC 12, SPEC 16, SPEC 17
 > **Fecha:** 2026-12-28
 > **Objetivo:** Reemplazar el feed en memoria por publicaciones reales en Supabase, creadas por staff desde el modal con hasta 3 fotos optimizadas a WebP y visibles para las familias según sus vínculos y sala.
@@ -107,11 +107,39 @@ Convenciones:
 
 ## Informe de verificación
 
-Pendiente de ejecutar `/verify-spec 18-publicaciones-reales-en-el-feed`.
+> **Fecha:** 2026-12-28
+> **Resultado: 14/14 criterios cumplidos**
+> **Arreglos necesarios:** 3 correcciones aplicadas durante la verificación (detalladas abajo); sin pendientes.
+
+| # | Criterio | Resultado | Evidencia |
+| --- | --- | --- | --- |
+| 1 | `app/(app)/page.tsx` lee `getPostsData()` bajo RLS, sin `mockPosts` ni `PostsProvider`; recargar conserva publicaciones | ✅ | Playwright con `staff@salasoles.test`: 3 posts sembrados y la publicación nueva persiste tras recargar `/`; `grep` sin referencias a `PostsProvider`, `usePosts`, `buildPost` ni `mockPosts` en `app/` y `components/` (solo la definición intacta en `data/mock.ts`, fuera de alcance). |
+| 2 | Modal con chips de `PARA` reales, exclusividad, 7 etiquetas de `TIPO`, validación inline y accesibilidad de SPEC 06 | ✅ | 9 chips de `childrens` reales en el modal; «Toda la sala» desmarca niños y elegir un niño desmarca «Toda la sala»; 7 `POST_KIND_OPTIONS`; mensajes «Elegí al menos un destinatario.», «Elegí un tipo de publicación.» y «Escribí una descripción.»; se conservan `role="group"`, `aria-invalid`, `aria-describedby` y foco al primer error. |
+| 3 | Publicación sin fotos con autor real, hora local, «publicado por vos», «Para: …» derivada, badge y persistencia | ✅ | «SPEC18-PASO2 publicación de texto persistida» apareció primero con `Martha Martínez`, `17:50 · publicado por vos`, `FOTO`, `Para: familia de Mateo`, 0 likes/comentarios, y persistió tras recargar. |
+| 4 | `createPost` rechaza `role = 'parent'` en servidor sin escribir en la base | ✅ | Replay autenticado del Server Action con Familia A devolvió `200` y `{"ok":false,"error":"No tenés permisos para publicar.","field":"form"}`; `SELECT` sobre `public.posts` sin la fila intentada. |
+| 5 | 1–3 fotos optimizadas a WebP (ancho ≤1600 px, q=0.8), subidas a `post-photos` y registradas con `position` correlativo | ✅ | «SPEC18-PASO4 con 3 fotos»: 3 objetos `image/webp` en `<daycare_id>/<post_id>/<uuid>.webp` y 3 filas en `post_photos` con `position` 0, 1, 2 y dimensiones 40×30, 60×40, 80×50; `canvas.toBlob('image/webp', 0.8)` y `MAX_OPTIMIZED_WIDTH = 1600` en `components/home/photoUpload.ts`. |
+| 6 | Selector máximo 3 archivos y rechazo de originales >5 MB inline sin bloquear la publicación sin fotos | ✅ | Seleccionar 4 imágenes dejó 3 vistas previas y «Podés adjuntar hasta 3 fotos.»; PNG de 9,7 MB mostró «Cada foto debe pesar menos de 5 MB.», 0 vistas previas, y permitió publicar «SPEC18-LIMITE-5MB sin fotos». |
+| 7 | Fallback a JPEG si `canvas.toBlob('image/webp', 0.8)` devuelve `null` | ✅ | Con `toBlob('image/webp')` forzado a `null` mediante `addInitScript`, «SPEC18-FALLBACK-JPEG» creó objeto `.jpg` con `image/jpeg` y su fila en `post_photos`. |
+| 8 | Carga parcial: publicación con las fotos subidas y aviso «No se pudieron subir N fotos; la publicación se creó con las demás.» | ✅ | Alterando el MIME de 1 de 3 fotos en la petición del Server Action: aviso «No se pudieron subir 1 fotos; la publicación se creó con las demás.» y «SPEC18-PARCIAL-2» quedó con 2 filas en `post_photos` (`position` 0 y 2). |
+| 9 | Fallo total: aviso «No se pudo subir ninguna foto; la publicación se creó sin imágenes.» y publicación sin fotos | ✅ | Con los 2 MIME alterados: aviso literal y «SPEC18-FALLO-TOTAL» con `photo_count = 0`. |
+| 10 | `PostCard` muestra hasta 3 miniaturas reales con URLs firmadas; likes, comentarios, «Editar», detalle y visor inertes (`#`) | ✅ | 3 miniaturas cargadas con `naturalWidth` 40/60/80 desde `/storage/v1/object/sign/post-photos/...`; contadores en `0` y `href="#"` en comentarios, Editar y miniaturas. |
+| 11 | Post 2 sembrado muestra miniatura real tras subir `public/seed/pintando-con-temperas.webp` con sesión de staff | ✅ | Asset WebP 1200×675 subido con `staff@salasoles.test`, registrado por `028_seed_spec18_post2_photo.sql` (`post_photos` = 1 fila para el post 2); miniatura en el feed con `naturalWidth = 1200`. |
+| 12 | Visibilidad por vínculos/sala; sin posts de otra guardería ni composer para `parent` | ✅ | Familia A (Mateo + Benjamín): 2 posts de Mateo + anuncio general de Sala Soles (más los posts temporales dirigidos a Mateo durante la prueba); Familia B (solo Benjamín): únicamente el anuncio general; 0 botones «Nueva publicación» en ambos; la BD no contiene posts de otra guardería. |
+| 13 | `experimental.serverActions.bodySizeLimit = '8mb'` y lint/tsc/build | ✅ | `next.config.ts` declara `8mb`; `npm run lint` → 0 errores (4 warnings preexistentes en `.github/modernize`), `npx tsc --noEmit` → OK, `npm run build` → OK (`Experiments: agentFeedback, serverActions`). |
+| 14 | Sin errores de consola ni overflow horizontal a 1440/390 px; sin datos de prueba al terminar | ✅ | `scrollWidth == clientWidth` a 1440 y 390 en feed y modal; 0 errores de consola; `030_cleanup_spec18_verification.sql` dejó 3 posts, 2 `post_children`, 1 `post_photos`, 1 objeto en `post-photos` y eliminó los 2 pads y 2 invitaciones de prueba. |
+
+**Arreglos necesarios (aplicados):**
+
+- `app/(app)/actions.ts`: se corrigió el mensaje de rechazo de rol a «No tenés permisos para publicar.» (voseo) tras comprobar la respuesta del Server Action.
+- `supabase/migrations/029_seed_spec18_verification_fixtures.sql`: se añadieron invitaciones `pending` con códigos `PAR18`/`PRB18`, exigidas por el trigger `handle_new_user()` para crear los perfiles `parent` de prueba.
+- `supabase/migrations/030_cleanup_spec18_verification.sql`: se añadió `SET LOCAL storage.allow_delete_query = 'true';` antes del `DELETE` de `storage.objects`, requerido por `storage.protect_delete()`.
+
+**Observaciones (fuera de los criterios, sin cambios):** en la base persiste el usuario preexistente `Diego` (`dltr17.dev@gmail.com`, `role = 'parent'`, 1 vínculo, invitación `CLHE6` aceptada), ajeno a los fixtures de esta spec; también son preexistentes el prefijo `018` duplicado en migraciones locales y las dos migraciones de prueba de conexión sin archivo local. `childrens.photo_consent` sigue documentado como riesgo para una spec futura.
 
 ### Evidencia visual
 
-Pendiente de generar durante `/verify-spec 18-publicaciones-reales-en-el-feed` en `specs/assets/18-publicaciones-reales-en-el-feed/`.
+- [Feed en escritorio (1440 px)](assets/18-publicaciones-reales-en-el-feed/feed-desktop-1440.png) — 3 posts reales, miniatura del post 2, autor, hora local y badge.
+- [Feed en móvil (390 px)](assets/18-publicaciones-reales-en-el-feed/feed-mobile-390.png) — mismo feed sin overflow horizontal.
 
 ## Decisiones tomadas y descartadas
 
