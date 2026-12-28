@@ -1,6 +1,6 @@
 # SPEC 17 — Tablas de publicaciones y Storage privado de fotos
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 07, SPEC 08, SPEC 11, SPEC 16
 > **Fecha:** 2026-12-28
 > **Objetivo:** Crear en Supabase el esquema, las políticas RLS, el bucket privado de fotos y la siembra inicial que permiten publicar entradas reales en el feed y restringir su lectura por guardería, hijo vinculado y sala.
