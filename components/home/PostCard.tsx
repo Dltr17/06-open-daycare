@@ -46,6 +46,37 @@ export function PostCard({ post, canEdit }: PostCardProps) {
         {post.body}
       </p>
 
+      {post.photos.length > 0 ? (
+        <div
+          className={`mt-[14px] grid gap-2 ${
+            post.photos.length === 1
+              ? "grid-cols-1"
+              : post.photos.length === 2
+                ? "grid-cols-2"
+                : "grid-cols-3"
+          }`}
+        >
+          {post.photos.slice(0, 3).map((photo, index) => (
+            <a
+              key={photo.id}
+              href="#"
+              aria-label={`Ver foto ${index + 1} de la publicación`}
+              className="block overflow-hidden rounded-[16px] border border-[#ECE0D0] bg-[#F4ECE1]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photo.url}
+                alt={`Foto ${index + 1} de la publicación`}
+                loading="lazy"
+                className={`w-full object-cover ${
+                  post.photos.length === 1 ? "h-[200px]" : "h-[130px]"
+                }`}
+              />
+            </a>
+          ))}
+        </div>
+      ) : null}
+
       <div className="mt-4 flex items-center gap-[18px] border-t border-post-line pt-[14px]">
         <span className="flex items-center gap-[7px] text-[14px] font-bold text-coral">
           <HeartIcon />
