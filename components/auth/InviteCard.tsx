@@ -1,65 +1,16 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import {
-  previewInvitation,
-  type InvitationPreview,
-} from "@/app/(auth)/activate/actions";
-import {
-  INVITATION_CODE_PATTERN,
-  isValidParentEmail,
-  normalizeInvitationCode,
-  normalizeParentEmail,
-} from "@/components/kids/parentFormat";
-
 interface InviteCardProps {
-  code: string;
-  email: string;
+  childName: string;
+  roomName: string;
   className?: string;
 }
 
-export function InviteCard({ code, email, className = "" }: InviteCardProps) {
-  const normalizedCode = normalizeInvitationCode(code);
-  const normalizedEmail = normalizeParentEmail(email);
-  const canPreview =
-    INVITATION_CODE_PATTERN.test(normalizedCode) &&
-    isValidParentEmail(normalizedEmail);
-  const previewKey = `${normalizedCode}:${normalizedEmail}`;
-
-  const [previewState, setPreviewState] = useState<{
-    key: string;
-    data: InvitationPreview | null;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!canPreview) {
-      return;
-    }
-
-    let active = true;
-    const timer = setTimeout(async () => {
-      const result = await previewInvitation(normalizedCode, normalizedEmail);
-      if (active) {
-        setPreviewState({
-          key: previewKey,
-          data: result.result === "valid" ? result : null,
-        });
-      }
-    }, 250);
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [canPreview, normalizedCode, normalizedEmail, previewKey]);
-
-  const preview =
-    canPreview && previewState?.key === previewKey ? previewState.data : null;
-
+export function InviteCard({
+  childName,
+  roomName,
+  className = "",
+}: InviteCardProps) {
   const initial =
-    preview?.result === "valid"
-      ? Array.from(preview.childName.trim())[0]?.toLocaleUpperCase("es") ?? "?"
-      : "?";
+    Array.from(childName.trim())[0]?.toLocaleUpperCase("es") ?? "?";
 
   return (
     <div
@@ -69,18 +20,10 @@ export function InviteCard({ code, email, className = "" }: InviteCardProps) {
         {initial}
       </div>
       <div>
-        {preview?.result === "valid" ? (
-          <>
-            <div className="text-[13px] text-soft">Te invitaron a seguir a</div>
-            <div className="font-display text-[17px] font-semibold text-ink">
-              {preview.childName} · {preview.roomName}
-            </div>
-          </>
-        ) : (
-          <div className="text-[14.5px] font-semibold text-ink">
-            Te invitaron a seguir el día de tu hijo.
-          </div>
-        )}
+        <div className="text-[13px] text-soft">Te invitaron a seguir a</div>
+        <div className="font-display text-[17px] font-semibold text-ink">
+          {childName} · {roomName}
+        </div>
       </div>
     </div>
   );

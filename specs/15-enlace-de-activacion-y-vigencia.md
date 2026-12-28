@@ -1,6 +1,6 @@
 # SPEC 15 — Enlace de activación con datos de la invitación y control de vigencia
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 09, SPEC 14
 > **Fecha:** 2026-12-28
 > **Objetivo:** Mostrar al abrir el enlace de activación el nombre del niño y el email invitado en solo lectura, y bloquear la activación con una notificación cuando el enlace ya no está vigente.

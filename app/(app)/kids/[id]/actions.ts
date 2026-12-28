@@ -171,7 +171,7 @@ export async function createParentInvitation(
     };
   }
 
-  const activationUrl = `${appUrl.replace(/\/+$/, "")}/activate?code=${encodeURIComponent(code)}`;
+  const activationUrl = `${appUrl.replace(/\/+$/, "")}/activate?code=${encodeURIComponent(code)}&token=${encodeURIComponent(invitationId)}`;
   const emailResult = await sendParentInvitationEmail({
     to: email,
     parentName: name,
