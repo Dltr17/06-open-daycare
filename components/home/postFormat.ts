@@ -49,7 +49,7 @@ export function hasPostValidationErrors(errors: PostValidationErrors): boolean {
 }
 
 export function formatAudience(
-  childrenList: Child[],
+  childrenList: ReadonlyArray<Pick<Child, "id" | "name">>,
   values: Pick<PostFormValues, "audienceChildIds" | "wholeRoom">,
 ): string {
   if (values.wholeRoom) {

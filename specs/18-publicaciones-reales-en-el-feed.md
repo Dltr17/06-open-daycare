@@ -1,6 +1,6 @@
 # SPEC 18 — Publicaciones reales del feed con fotos en Supabase
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 06, SPEC 12, SPEC 16, SPEC 17
 > **Fecha:** 2026-12-28
 > **Objetivo:** Reemplazar el feed en memoria por publicaciones reales en Supabase, creadas por staff desde el modal con hasta 3 fotos optimizadas a WebP y visibles para las familias según sus vínculos y sala.
