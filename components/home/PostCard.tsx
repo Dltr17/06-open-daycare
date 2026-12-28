@@ -1,14 +1,13 @@
-import type { Post } from "@/data/mock";
 import {
   CommentIcon,
   HeartIcon,
   MegaphoneIcon,
-  PhotoIcon,
 } from "@/components/ui/icons";
+import type { FeedPost } from "@/utils/supabase/posts";
 import { PostKindBadge } from "./PostKindBadge";
 
 interface PostCardProps {
-  post: Post;
+  post: FeedPost;
   canEdit: boolean;
 }
 
@@ -25,14 +24,16 @@ export function PostCard({ post, canEdit }: PostCardProps) {
               : "bg-child-avatar text-child-avatar-ink"
           }`}
         >
-          {isAnnouncement ? <MegaphoneIcon /> : post.initial}
+          {isAnnouncement ? <MegaphoneIcon /> : post.authorInitial}
         </div>
         <div className="flex-1">
           <div className="font-display text-[16.5px] font-semibold text-ink">
-            {post.author}
+            {post.authorName}
           </div>
           <div className="text-[12.5px] text-muted">
-            {canEdit ? `${post.time} · publicado por vos` : post.time}
+            {canEdit && post.authorIsCurrentUser
+              ? `${post.time} · publicado por vos`
+              : post.time}
           </div>
         </div>
         <PostKindBadge kind={post.kind} />
@@ -45,27 +46,47 @@ export function PostCard({ post, canEdit }: PostCardProps) {
         {post.body}
       </p>
 
-      {post.photoLabel ? (
-        <a
-          href="#"
-          className="mt-[14px] flex h-[200px] flex-col items-center justify-center gap-2 rounded-[16px] border-[1.5px] border-dashed border-[#DBCDBA] bg-[#F4ECE1] text-[#B0A290]"
+      {post.photos.length > 0 ? (
+        <div
+          className={`mt-[14px] grid gap-2 ${
+            post.photos.length === 1
+              ? "grid-cols-1"
+              : post.photos.length === 2
+                ? "grid-cols-2"
+                : "grid-cols-3"
+          }`}
         >
-          <PhotoIcon />
-          <span className="text-[13.5px]">{post.photoLabel}</span>
-        </a>
+          {post.photos.slice(0, 3).map((photo, index) => (
+            <a
+              key={photo.id}
+              href="#"
+              aria-label={`Ver foto ${index + 1} de la publicación`}
+              className="block overflow-hidden rounded-[16px] border border-[#ECE0D0] bg-[#F4ECE1]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photo.url}
+                alt={`Foto ${index + 1} de la publicación`}
+                loading="lazy"
+                className={`w-full object-cover ${
+                  post.photos.length === 1 ? "h-[200px]" : "h-[130px]"
+                }`}
+              />
+            </a>
+          ))}
+        </div>
       ) : null}
 
       <div className="mt-4 flex items-center gap-[18px] border-t border-post-line pt-[14px]">
         <span className="flex items-center gap-[7px] text-[14px] font-bold text-coral">
           <HeartIcon />
-          {post.likes}
+          0
         </span>
         <a
           href="#"
           className="flex items-center gap-[7px] text-[14px] font-bold text-soft"
         >
-          <CommentIcon />
-          {post.comments}
+          <CommentIcon />0
         </a>
         <span className="flex-1" />
         {canEdit ? (

@@ -9,32 +9,32 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import {
-  POST_KIND_OPTIONS,
-  type PostKind,
-} from "@/data/mock";
+import { POST_KIND_OPTIONS, type PostKind } from "@/data/mock";
 import { childAvatarToneStyles } from "@/components/kids/avatarTones";
-import { useChildren } from "@/components/kids/ChildrenProvider";
 import { CloseIcon, PhotoIcon, PlusIcon } from "@/components/ui/icons";
-import { usePosts } from "./PostsProvider";
+import { createPost } from "@/app/(app)/actions";
+import { validateNewPost } from "./postFormat";
 import {
-  validateNewPost,
-  type PostValidationErrors,
-} from "./postFormat";
+  MAX_POST_PHOTOS,
+  preparePostPhotos,
+  type OptimizedPhoto,
+} from "./photoUpload";
+import type { ComposerChild } from "./PostComposerProvider";
 
 interface CreatePostModalProps {
   open: boolean;
   onClose: () => void;
+  childrenList: ComposerChild[];
 }
 
-interface PhotoPreview {
-  url: string;
-  name: string;
+interface ModalErrors {
+  audience?: string;
+  kind?: string;
+  body?: string;
+  form?: string;
 }
 
-type ErrorKey = keyof PostValidationErrors;
-
-const MAX_PHOTOS = 3;
+type ErrorKey = keyof ModalErrors;
 
 const labelClassName =
   "mb-[10px] block text-[12px] font-extrabold tracking-[0.7px] text-[#94887B]";
@@ -44,13 +44,17 @@ const activeAudienceChipClassName =
 const inactiveAudienceChipClassName =
   "border-[1.5px] border-[#ECE0D0] bg-[#FFFDF9] text-[#6E6359]";
 
-function revokePhotoUrls(photos: PhotoPreview[]) {
+function revokePhotoUrls(photos: OptimizedPhoto[]) {
   for (const photo of photos) {
-    URL.revokeObjectURL(photo.url);
+    URL.revokeObjectURL(photo.previewUrl);
   }
 }
 
-export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
+export function CreatePostModal({
+  open,
+  onClose,
+  childrenList,
+}: CreatePostModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const firstAudienceChipRef = useRef<HTMLButtonElement>(null);
@@ -59,18 +63,19 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { children: childrenList } = useChildren();
-  const { addPost } = usePosts();
-
   const [selectedChildIds, setSelectedChildIds] = useState<string[]>([]);
   const [wholeRoom, setWholeRoom] = useState(false);
   const [kind, setKind] = useState<PostKind | null>(null);
   const [body, setBody] = useState("");
-  const [photos, setPhotos] = useState<PhotoPreview[]>([]);
-  const photosRef = useRef<PhotoPreview[]>([]);
-  const [errors, setErrors] = useState<PostValidationErrors>({});
+  const [photos, setPhotos] = useState<OptimizedPhoto[]>([]);
+  const photosRef = useRef<OptimizedPhoto[]>([]);
+  const [errors, setErrors] = useState<ModalErrors>({});
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoWarning, setPhotoWarning] = useState<string | null>(null);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function updatePhotos(next: PhotoPreview[]) {
+  function updatePhotos(next: OptimizedPhoto[]) {
     photosRef.current = next;
     setPhotos(next);
   }
@@ -86,6 +91,9 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
     setKind(null);
     setBody("");
     setErrors({});
+    setPhotoError(null);
+    setPhotoWarning(null);
+    setUploadNotice(null);
     clearPhotos();
   }
 
@@ -100,6 +108,9 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
     setKind(null);
     setBody("");
     setErrors({});
+    setPhotoError(null);
+    setPhotoWarning(null);
+    setUploadNotice(null);
     revokePhotoUrls(photosRef.current);
     photosRef.current = [];
     setPhotos([]);
@@ -170,33 +181,34 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
     clearErrors("kind");
   }
 
-  function handlePhotosChange(event: ChangeEvent<HTMLInputElement>) {
+  async function handlePhotosChange(event: ChangeEvent<HTMLInputElement>) {
     const selectedFiles = Array.from(event.currentTarget.files ?? []);
     event.currentTarget.value = "";
-
-    const remaining = MAX_PHOTOS - photosRef.current.length;
-    const accepted = selectedFiles
-      .filter((file) => file.type.startsWith("image/"))
-      .slice(0, Math.max(0, remaining));
-    if (accepted.length === 0) {
+    if (selectedFiles.length === 0) {
       return;
     }
 
-    updatePhotos([
-      ...photosRef.current,
-      ...accepted.map((file) => ({
-        url: URL.createObjectURL(file),
-        name: file.name,
-      })),
-    ]);
+    setUploadNotice(null);
+    const result = await preparePostPhotos(
+      selectedFiles,
+      photosRef.current.length,
+    );
+    setPhotoError(result.error ?? null);
+    setPhotoWarning(result.warning ?? null);
+    if (result.photos.length > 0) {
+      updatePhotos([...photosRef.current, ...result.photos]);
+    }
   }
 
   function removePhoto(url: string) {
-    const target = photosRef.current.find((photo) => photo.url === url);
+    const target = photosRef.current.find((photo) => photo.previewUrl === url);
     if (target) {
-      URL.revokeObjectURL(target.url);
+      URL.revokeObjectURL(target.previewUrl);
     }
-    updatePhotos(photosRef.current.filter((photo) => photo.url !== url));
+    updatePhotos(
+      photosRef.current.filter((photo) => photo.previewUrl !== url),
+    );
+    setPhotoWarning(null);
   }
 
   function handleDialogKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
@@ -226,8 +238,21 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function focusErrorField(field: "audience" | "kind" | "body" | "form") {
+    if (field === "audience") {
+      (firstAudienceChipRef.current ?? wholeRoomChipRef.current)?.focus();
+    } else if (field === "kind") {
+      firstKindChipRef.current?.focus();
+    } else if (field === "body") {
+      textareaRef.current?.focus();
+    }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) {
+      return;
+    }
 
     const nextErrors = validateNewPost({
       audienceChildIds: selectedChildIds,
@@ -238,30 +263,69 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
     setErrors(nextErrors);
 
     if (nextErrors.audience) {
-      (firstAudienceChipRef.current ?? wholeRoomChipRef.current)?.focus();
+      focusErrorField("audience");
       return;
     }
     if (nextErrors.kind) {
-      firstKindChipRef.current?.focus();
+      focusErrorField("kind");
       return;
     }
     if (nextErrors.body) {
-      textareaRef.current?.focus();
+      focusErrorField("body");
       return;
     }
     if (!kind) {
       return;
     }
 
-    addPost({
-      audienceChildIds: selectedChildIds,
-      wholeRoom,
-      kind,
-      body,
-      photoCount: photosRef.current.length,
-    });
-    resetForm();
-    onClose();
+    const formData = new FormData();
+    formData.set("audienceChildIds", JSON.stringify(selectedChildIds));
+    formData.set("wholeRoom", String(wholeRoom));
+    formData.set("kind", kind);
+    formData.set("body", body);
+    formData.set(
+      "photoDimensions",
+      JSON.stringify(
+        photosRef.current.map((photo) => ({
+          width: photo.width,
+          height: photo.height,
+        })),
+      ),
+    );
+    for (const photo of photosRef.current) {
+      formData.append("photos", photo.file);
+    }
+    const chosenPhotoCount = photosRef.current.length;
+
+    setSubmitting(true);
+    try {
+      const result = await createPost(formData);
+      if (!result.ok) {
+        const field = result.field ?? "form";
+        setErrors({ [field]: result.error });
+        focusErrorField(field);
+        return;
+      }
+
+      if (result.skippedPhotos > 0) {
+        const notice =
+          chosenPhotoCount > result.skippedPhotos
+            ? `No se pudieron subir ${result.skippedPhotos} fotos; la publicación se creó con las demás.`
+            : "No se pudo subir ninguna foto; la publicación se creó sin imágenes.";
+        resetForm();
+        setUploadNotice(notice);
+        return;
+      }
+
+      resetForm();
+      onClose();
+    } catch {
+      setErrors({
+        form: "No pudimos guardar la publicación. Intentá de nuevo.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -298,7 +362,8 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
           </div>
           <button
             type="submit"
-            className="cursor-pointer text-[15px] font-extrabold text-[#D9583C]"
+            disabled={submitting}
+            className="cursor-pointer text-[15px] font-extrabold text-[#D9583C] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Publicar
           </button>
@@ -459,19 +524,19 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
 
             {photos.map((photo) => (
               <div
-                key={photo.url}
+                key={photo.previewUrl}
                 className="relative h-24 w-24 overflow-hidden rounded-[14px] border border-[#ECE0D0] bg-[#F4ECE1]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={photo.url}
+                  src={photo.previewUrl}
                   alt={photo.name}
                   className="h-full w-full object-cover"
                 />
                 <button
                   type="button"
                   aria-label={`Quitar ${photo.name}`}
-                  onClick={() => removePhoto(photo.url)}
+                  onClick={() => removePhoto(photo.previewUrl)}
                   className="absolute top-1 right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-[#3F362E]/75 text-white"
                 >
                   <CloseIcon width={12} height={12} />
@@ -479,7 +544,7 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
               </div>
             ))}
 
-            {photos.length < MAX_PHOTOS ? (
+            {photos.length < MAX_POST_PHOTOS ? (
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -495,6 +560,37 @@ export function CreatePostModal({ open, onClose }: CreatePostModalProps) {
               </button>
             ) : null}
           </div>
+
+          {photoError ? (
+            <p role="alert" className={errorClassName}>
+              {photoError}
+            </p>
+          ) : null}
+          {photoWarning ? (
+            <p className={errorClassName}>{photoWarning}</p>
+          ) : null}
+          {errors.form ? (
+            <p role="alert" className={errorClassName}>
+              {errors.form}
+            </p>
+          ) : null}
+          {uploadNotice ? (
+            <div
+              role="status"
+              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#EADFD0] bg-[#FFFDF9] px-4 py-3"
+            >
+              <p className="m-0 text-[13.5px] font-bold text-[#6E6359]">
+                {uploadNotice}
+              </p>
+              <button
+                type="button"
+                onClick={handleClose}
+                className="cursor-pointer text-[13.5px] font-extrabold text-[#D9583C]"
+              >
+                Cerrar
+              </button>
+            </div>
+          ) : null}
         </div>
       </form>
     </dialog>

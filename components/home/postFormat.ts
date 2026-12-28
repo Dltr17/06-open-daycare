@@ -1,19 +1,10 @@
-import type { Child, Post, PostKind } from "@/data/mock";
-import type { AppUser } from "@/utils/user";
+import type { Child } from "@/data/mock";
 
 export interface PostFormValues {
   audienceChildIds: string[];
   wholeRoom: boolean;
-  kind: PostKind | null;
+  kind: string | null;
   body: string;
-}
-
-export interface NewPostInput {
-  audienceChildIds: string[];
-  wholeRoom: boolean;
-  kind: PostKind;
-  body: string;
-  photoCount: number;
 }
 
 export interface PostValidationErrors {
@@ -44,12 +35,8 @@ export function validateNewPost(values: PostFormValues): PostValidationErrors {
   return errors;
 }
 
-export function hasPostValidationErrors(errors: PostValidationErrors): boolean {
-  return Object.values(errors).some(Boolean);
-}
-
 export function formatAudience(
-  childrenList: Child[],
+  childrenList: ReadonlyArray<Pick<Child, "id" | "name">>,
   values: Pick<PostFormValues, "audienceChildIds" | "wholeRoom">,
 ): string {
   if (values.wholeRoom) {
@@ -68,56 +55,4 @@ export function formatAudience(
   }
 
   return `familia de ${selectedNames.slice(0, -1).join(", ")} y ${selectedNames[selectedNames.length - 1]}`;
-}
-
-function nextPostId(existingPosts: Post[]): string {
-  const highest = existingPosts.reduce((max, post) => {
-    const match = /^post-(\d+)$/.exec(post.id);
-    return match ? Math.max(max, Number(match[1])) : max;
-  }, 0);
-  return `post-${highest + 1}`;
-}
-
-function formatLocalTime(): string {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-}
-
-function normalizeBody(body: string): string {
-  return body.trim().replace(/\s+/g, " ");
-}
-
-function normalizePhotoCount(photoCount: number): number {
-  if (!Number.isFinite(photoCount) || photoCount <= 0) {
-    return 0;
-  }
-  return Math.floor(photoCount);
-}
-
-export function buildPost(
-  input: NewPostInput,
-  existingPosts: Post[],
-  childrenList: Child[],
-  user: AppUser,
-): Post {
-  const photoCount = normalizePhotoCount(input.photoCount);
-  const audience = formatAudience(childrenList, input);
-
-  return {
-    id: nextPostId(existingPosts),
-    kind: input.kind,
-    author: user.fullName,
-    initial: user.initial,
-    time: formatLocalTime(),
-    audience,
-    body: normalizeBody(input.body),
-    likes: 0,
-    comments: 0,
-    ...(photoCount > 0
-      ? {
-          photoLabel: `Foto · ${photoCount} ${photoCount === 1 ? "imagen adjunta" : "imágenes adjuntas"}`,
-          photoCount,
-        }
-      : {}),
-  };
 }
