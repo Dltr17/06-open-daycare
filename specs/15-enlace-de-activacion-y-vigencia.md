@@ -1,6 +1,6 @@
 # SPEC 15 — Enlace de activación con datos de la invitación y control de vigencia
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 09, SPEC 14
 > **Fecha:** 2026-12-28
 > **Objetivo:** Mostrar al abrir el enlace de activación el nombre del niño y el email invitado en solo lectura, y bloquear la activación con una notificación cuando el enlace ya no está vigente.
@@ -96,18 +96,52 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] Existe `017_invitation_link_lookup.sql` aplicada con `apply_migration`: crea `get_invitation_by_code(text, uuid)` `SECURITY DEFINER`, `VOLATILE`, `search_path = public`, ejecutable por `anon`/`authenticated`, con `REVOKE`/`GRANT` explícitos.
-- [ ] `get_invitation_by_code` devuelve `valid`, `child_name`, `room_name`, `invited_email`, `code` y `expires_at` únicamente cuando código + token coinciden con una invitación `pending` vigente; devuelve `accepted`, `expired`, `cancelled` o `not_found` sin filtrar datos del niño ni del email.
-- [ ] El correo enviado por Resend contiene `${APP_URL}/activate?code=<CODE>&token=<INVITATION_ID>` en `html` y `text`, sin exponer el email del padre en la URL.
-- [ ] Al abrir un enlace `pending` válido se muestran el nombre del niño, la sala y el email de la invitación; el email y el código son de solo lectura y no pueden editarse desde `/activate`.
-- [ ] El formulario de activación solo permite editar contraseña y checkbox de fotos; no hay campo de email editable ni petición que confíe en un email del cliente.
-- [ ] Al abrir un enlace con invitación `accepted`, `expired` o `cancelled`, o con token ausente/incorrecto, no se renderiza el formulario y se muestra únicamente «Este enlace ya no está vigente. Comunicate con la administración de OpenDayCare.» con `role="alert"`.
-- [ ] Un enlace ya usado no permite activar de nuevo ni crear usuario en Auth; el trigger y `validate_invitation` siguen rechazando el código usado aunque se llame directamente al RPC o a la Server Action.
-- [ ] Las validaciones de contraseña (mínimo 8, máximo 72) y checkbox obligatorio se mantienen; el botón «Activar mi cuenta» queda `disabled` con «Activando…» y `aria-busy="true"` mientras se activa, sin envíos dobles.
-- [ ] La activación válida conserva cookies `sb-*-auth-token`, redirige a `/` con `router.replace` + `router.refresh()`, muestra el `full_name` real en la sidebar y deja la invitación `accepted` con `accepted_at` y `children.photo_consent = true`.
-- [ ] `/activate` sigue siendo pública sin sesión; con sesión activa `proxy.ts` redirige a `/` (sin cambios); `/login` y el trigger `handle_new_user` no se modifican.
-- [ ] `npm run lint`, `npx tsc --noEmit` y `npm run build` pasan; sin errores de consola ni overflow horizontal a 1440px y 390px.
-- [ ] Al terminar la verificación no quedan usuarios, invitaciones ni vínculos de prueba en Supabase.
+- [x] Existe `017_invitation_link_lookup.sql` aplicada con `apply_migration`: crea `get_invitation_by_code(text, uuid)` `SECURITY DEFINER`, `VOLATILE`, `search_path = public`, ejecutable por `anon`/`authenticated`, con `REVOKE`/`GRANT` explícitos.
+- [x] `get_invitation_by_code` devuelve `valid`, `child_name`, `room_name`, `invited_email`, `code` y `expires_at` únicamente cuando código + token coinciden con una invitación `pending` vigente; devuelve `accepted`, `expired`, `cancelled` o `not_found` sin filtrar datos del niño ni del email.
+- [x] El correo enviado por Resend contiene `${APP_URL}/activate?code=<CODE>&token=<INVITATION_ID>` en `html` y `text`, sin exponer el email del padre en la URL.
+- [x] Al abrir un enlace `pending` válido se muestran el nombre del niño, la sala y el email de la invitación; el email y el código son de solo lectura y no pueden editarse desde `/activate`.
+- [x] El formulario de activación solo permite editar contraseña y checkbox de fotos; no hay campo de email editable ni petición que confíe en un email del cliente.
+- [x] Al abrir un enlace con invitación `accepted`, `expired` o `cancelled`, o con token ausente/incorrecto, no se renderiza el formulario y se muestra únicamente «Este enlace ya no está vigente. Comunicate con la administración de OpenDayCare.» con `role="alert"`.
+- [x] Un enlace ya usado no permite activar de nuevo ni crear usuario en Auth; el trigger y `validate_invitation` siguen rechazando el código usado aunque se llame directamente al RPC o a la Server Action.
+- [x] Las validaciones de contraseña (mínimo 8, máximo 72) y checkbox obligatorio se mantienen; el botón «Activar mi cuenta» queda `disabled` con «Activando…» y `aria-busy="true"` mientras se activa, sin envíos dobles.
+- [x] La activación válida conserva cookies `sb-*-auth-token`, redirige a `/` con `router.replace` + `router.refresh()`, muestra el `full_name` real en la sidebar y deja la invitación `accepted` con `accepted_at` y `children.photo_consent = true`.
+- [x] `/activate` sigue siendo pública sin sesión; con sesión activa `proxy.ts` redirige a `/` (sin cambios); `/login` y el trigger `handle_new_user` no se modifican.
+- [x] `npm run lint`, `npx tsc --noEmit` y `npm run build` pasan; sin errores de consola ni overflow horizontal a 1440px y 390px.
+- [x] Al terminar la verificación no quedan usuarios, invitaciones ni vínculos de prueba en Supabase.
+
+## Informe de verificación
+
+> **Fecha:** 2026-12-28
+> **Resultado:** 12/12 criterios cumplidos
+> **Arreglos necesarios:** 1 (aplicado durante la verificación)
+
+| # | Criterio | Resultado | Evidencia |
+| --- | --- | --- | --- |
+| 1 | Migración `get_invitation_by_code` aplicada con permisos | ✅ | Migración `020_invitation_link_lookup.sql` (prefijo 020 acordado con el usuario porque `017`–`019` ya estaban aplicadas) aplicada con `apply_migration`; `pg_proc`: `prosecdef=true`, `provolatile='v'`, `proconfig=["search_path=public"]`, args `p_code text, p_token uuid`; `routine_privileges`: `EXECUTE` para `anon` y `authenticated`. |
+| 2 | Lookup solo expone datos si `pending` vigente con código + token; otros estados sin datos | ✅ | Transacción con `ROLLBACK`, 10 casos: `S15P1` válido devuelve `child_name`, `room_name`, `invited_email`, `code`, `expires_at`; `accepted`, `expired` (estado y fecha), `cancelled` y `not_found` (token erróneo/nulo, código erróneo) devuelven datos `NULL`. |
+| 3 | Correo con `${APP_URL}/activate?code=&token=` en `html` y `text`, sin email en la URL | ✅ | `app/(app)/kids/[id]/actions.ts` construye la URL con `encodeURIComponent`; `buildParentInvitationEmail` con esa URL: 3 apariciones de `&amp;token=` en `html` y URL literal en `text`, sin email en la URL. No se hizo envío real por Resend (fuera de alcance). |
+| 4 | Enlace `pending` válido muestra niño, sala y email; email y código solo lectura | ✅ | Playwright 1440/390: «Benjamín Ruiz · Sala Soles», inicial «B», código `S15P1` y `spec15.parent.pending@example.test`; `codeReadOnly=true`, `emailReadOnly=true`; `screens/activate-pending-desktop-1440.png` y `screens/activate-pending-mobile-390.png`. |
+| 5 | Formulario solo edita contraseña y checkbox; sin email editable ni petición que confíe en email del cliente | ✅ | `editableInputs=["activate-password"]` + checkbox; POST a `/activate`: `{"code":"S15P1","token":"11111111-1111-4111-8111-111111111111","password":"…","photoConsent":true}` sin campo email. |
+| 6 | Estados `accepted`/`expired`/`cancelled` o token ausente/incorrecto: solo notificación con `role="alert"` | ✅ | 7 URLs probadas (accepted, recién usado, expired, cancelled, token erróneo, ausente y no UUID): `bodyText` exactamente «Este enlace ya no está vigente. Comunicate con la administración de OpenDayCare.», `formCount=0`, `inputCount=0`; `screens/activate-notice-desktop-1440.png` y `screens/activate-notice-mobile-390.png`. |
+| 7 | Enlace usado no reactiva ni crea usuario; RPC/Server Action rechazan código usado | ✅ | `validate_invitation('S15A2', 'spec15.parent.accepted@example.test')` → `accepted`; `/activate` con `S15P1` ya usado → notificación sin formulario; `activateParentAccount` retorna antes de `signUp` cuando `getInvitationLinkState` no es `valid`. No se invocó directamente la Server Action con enlace usado. |
+| 8 | Validaciones 8–72 y checkbox; «Activando…» `disabled` + `aria-busy`, sin dobles envíos | ✅ | Submit sin contraseña → «Creá una contraseña.» con foco en `activate-password`; límites 8/72 en `validateClient` y acción; durante activación: texto «Activando…», `disabled=true`, `aria-busy="true"`; guarda `pending` evita dobles envíos. |
+| 9 | Activación válida conserva cookies, redirige a `/` con replace + refresh, `full_name` real en sidebar, `accepted_at` y `photo_consent=true` | ✅ | Cookies `sb-ogrnzotniyxrlklzswnt-auth-token` (+ flow/code verifier); URL final `/`; POST 200; SQL: `status=accepted`, `accepted_at=2026-12-28 17:24:57+00`, `children.photo_consent=true`; sidebar «Spec15 Madre». |
+| 10 | `/activate` pública sin sesión; con sesión `proxy.ts` redirige a `/`; `/login` y `handle_new_user` sin cambios | ✅ | Contextos aislados sin cookie abrieron `/activate`; con sesión staff la URL terminó en `/`; sin diffs en `proxy.ts`, `/login`, `AUTH_ROUTES` ni nueva definición de `handle_new_user`. |
+| 11 | `lint`, `tsc` y `build` pasan; sin errores de consola ni overflow a 1440/390 | ✅ | `npm run lint`: 0 errores (4 warnings preexistentes en `.github/.../guardModernizeDelegation.mjs`); `npx tsc --noEmit` OK; `npm run build` OK; consola con 0 errores; `overflowX=false` en 1440 y 390. |
+| 12 | Sin usuarios, invitaciones ni vínculos de prueba en Supabase | ✅ | `023_cleanup_spec15_verification.sql` aplicada; consultas posteriores: `invitations=0`, `parent_children=0`, `auth.users spec15=0`, `public.users Spec15=0`; `photo_consent` de Benjamín Ruiz restaurado a `false`. |
+
+**Arreglos realizados durante la verificación:**
+- `components/auth/ActivateForm.tsx`: los estilos de solo lectura de email y código pasaron de `readOnly:` a `read-only:` con `!` (Tailwind v4) para que se rendericen visualmente como no editables (`bg-[#F8F4EE]`, `text-soft`).
+
+**Observaciones (fuera de los criterios, sin cambios):**
+- El spec asumía migraciones `001`–`016`, pero el remoto ya tenía hasta `019`; la migración de lookup se nombró `020_invitation_link_lookup.sql` (acordado con el usuario) y las de fixtures/limpieza son `021`–`023`.
+- La verificación del correo fue a nivel de plantilla y construcción de URL; no se envió un correo real por Resend.
+- No se hicieron commits (`AutoCommitSteps: false`); el cambio de estado previo del spec (`Borrador` → `Aprobado`) sigue sin commitear.
+
+### Evidencia visual
+
+![Enlace pendiente válido, 1440px](assets/15-enlace-de-activacion-y-vigencia/activate-pending-desktop-1440.png)
+![Enlace no vigente, 390px](assets/15-enlace-de-activacion-y-vigencia/activate-notice-mobile-390.png)
 
 ## Decisiones tomadas y descartadas
 
