@@ -19,7 +19,7 @@ const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const VALIDATION_MESSAGES = {
-  forbidden: "No tienes permisos para publicar.",
+  forbidden: "No tenés permisos para publicar.",
   audience: "Elegí al menos un destinatario.",
   invalidAudience: "Elegí destinatarios válidos.",
   kind: "Elegí un tipo de publicación.",
