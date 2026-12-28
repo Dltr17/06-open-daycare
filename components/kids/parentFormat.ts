@@ -5,6 +5,7 @@ export type ParentRelationDb = "mother" | "father" | "guardian";
 export const INVITATION_CODE_PATTERN = /^[A-Z0-9]{5}$/;
 
 const INVITATION_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const MOCK_INVITATION_CODE = "7K4P9";
 const emailPattern = /^\S+@\S+\.\S+$/;
 
 export const parentErrorMessages = {
@@ -33,18 +34,22 @@ export interface ParentInvitationFormInput {
 }
 
 export function generateInvitationCode(): string {
-  const values = new Uint32Array(5);
-  crypto.getRandomValues(values);
-  const limit = Math.floor(0x100000000 / INVITATION_CODE_ALPHABET.length) *
-    INVITATION_CODE_ALPHABET.length;
-
   let code = "";
-  for (const value of values) {
-    const index = value < limit
-      ? value % INVITATION_CODE_ALPHABET.length
-      : (value - limit) % INVITATION_CODE_ALPHABET.length;
-    code += INVITATION_CODE_ALPHABET[index];
-  }
+
+  do {
+    const values = new Uint32Array(5);
+    crypto.getRandomValues(values);
+    const limit = Math.floor(0x100000000 / INVITATION_CODE_ALPHABET.length) *
+      INVITATION_CODE_ALPHABET.length;
+
+    code = "";
+    for (const value of values) {
+      const index = value < limit
+        ? value % INVITATION_CODE_ALPHABET.length
+        : (value - limit) % INVITATION_CODE_ALPHABET.length;
+      code += INVITATION_CODE_ALPHABET[index];
+    }
+  } while (code === MOCK_INVITATION_CODE);
 
   return code;
 }
