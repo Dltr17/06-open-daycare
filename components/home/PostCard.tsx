@@ -9,9 +9,10 @@ import { PostKindBadge } from "./PostKindBadge";
 
 interface PostCardProps {
   post: Post;
+  canEdit: boolean;
 }
 
-export function PostCard({ post }: PostCardProps) {
+export function PostCard({ post, canEdit }: PostCardProps) {
   const isAnnouncement = post.kind === "announcement";
 
   return (
@@ -31,7 +32,7 @@ export function PostCard({ post }: PostCardProps) {
             {post.author}
           </div>
           <div className="text-[12.5px] text-muted">
-            {post.time} · publicado por vos
+            {canEdit ? `${post.time} · publicado por vos` : post.time}
           </div>
         </div>
         <PostKindBadge kind={post.kind} />
@@ -67,9 +68,11 @@ export function PostCard({ post }: PostCardProps) {
           {post.comments}
         </a>
         <span className="flex-1" />
-        <a href="#" className="text-[14px] font-extrabold text-coral-deep">
-          Editar
-        </a>
+        {canEdit ? (
+          <a href="#" className="text-[14px] font-extrabold text-coral-deep">
+            Editar
+          </a>
+        ) : null}
       </div>
     </article>
   );

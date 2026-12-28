@@ -17,9 +17,14 @@ import { KidsSearch } from "./KidsSearch";
 interface KidsDirectoryProps {
   rooms: KidsRoom[];
   children: Child[];
+  canManage: boolean;
 }
 
-export function KidsDirectory({ rooms, children }: KidsDirectoryProps) {
+export function KidsDirectory({
+  rooms,
+  children,
+  canManage,
+}: KidsDirectoryProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -38,19 +43,24 @@ export function KidsDirectory({ rooms, children }: KidsDirectoryProps) {
 
   return (
     <>
-      <KidsHeader onAddClick={() => setIsModalOpen(true)} />
+      <KidsHeader
+        canManage={canManage}
+        onAddClick={() => setIsModalOpen(true)}
+      />
       <KidsSearch
         rooms={rooms}
         children={children}
         query={query}
         onQueryChange={setQuery}
       />
-      <AddChildModal
-        open={isModalOpen}
-        rooms={rooms}
-        onClose={() => setIsModalOpen(false)}
-        onSave={handleSave}
-      />
+      {canManage ? (
+        <AddChildModal
+          open={isModalOpen}
+          rooms={rooms}
+          onClose={() => setIsModalOpen(false)}
+          onSave={handleSave}
+        />
+      ) : null}
     </>
   );
 }

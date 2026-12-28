@@ -12,7 +12,7 @@ import {
   relationToDb,
   validateParentInvitationForm,
 } from "@/components/kids/parentFormat";
-import { requireAuth } from "@/utils/supabase/auth";
+import { isStaffRole, requireAppUser } from "@/utils/supabase/auth";
 import { createClient } from "@/utils/supabase/server";
 import { sendParentInvitationEmail } from "@/utils/email/resend";
 
@@ -78,6 +78,15 @@ function mapRpcError(
 export async function createParentInvitation(
   input: CreateParentInvitationInput,
 ): Promise<CreateParentInvitationResult> {
+  const user = await requireAppUser();
+  if (!isStaffRole(user.role)) {
+    return {
+      ok: false,
+      error: parentErrorMessages.forbidden,
+      field: "form",
+    };
+  }
+
   const validationErrors = validateParentInvitationForm(input);
   if (hasValidationErrors(validationErrors)) {
     const field = validationErrors.name
@@ -109,7 +118,6 @@ export async function createParentInvitation(
     };
   }
 
-  await requireAuth();
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
 

@@ -100,3 +100,7 @@ export async function requireAppUser(): Promise<AppUser> {
 
   return appUser ?? buildDegradedAppUser(authUser);
 }
+
+export function isStaffRole(role: UserRole): boolean {
+  return role === "staff" || role === "admin";
+}

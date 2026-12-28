@@ -11,12 +11,14 @@ interface ChildProfileViewProps {
   child: Child;
   room: KidsRoom;
   parents: LinkedParent[];
+  canManage: boolean;
 }
 
 export function ChildProfileView({
   child,
   room,
   parents,
+  canManage,
 }: ChildProfileViewProps) {
   return (
     <div className="mx-auto w-full max-w-[820px] px-4 pt-6 pb-20 lg:px-10 lg:pt-[34px] lg:pb-20">
@@ -30,7 +32,7 @@ export function ChildProfileView({
 
       <div className="flex flex-wrap items-start gap-[26px]">
         <div className="flex min-w-0 flex-1 basis-[300px] flex-col gap-[18px]">
-          <ChildProfileHeader child={child} room={room} />
+          <ChildProfileHeader child={child} room={room} canManage={canManage} />
           <AllergyNotice child={child} />
           <ChildInfoCard child={child} room={room} />
         </div>
@@ -46,6 +48,7 @@ export function ChildProfileView({
           <LinkedParentsCard
             child={{ id: child.id, name: child.name }}
             parents={parents}
+            canManage={canManage}
           />
         </div>
       </div>

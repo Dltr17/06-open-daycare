@@ -10,7 +10,7 @@ import {
   type KidsRoom,
 } from "@/components/kids/childMapper";
 import { relationFromDb } from "@/components/kids/parentFormat";
-import { requireAuth } from "./auth";
+import { requireAppUser } from "./auth";
 import { createClient } from "./server";
 
 export interface KidsRoomRow {
@@ -176,9 +176,25 @@ export const getChildProfile = cache(
     }
 
     await io();
-    await requireAuth();
+    const user = await requireAppUser();
     const cookieStore = await cookies();
     const supabase = createClient(cookieStore);
+
+    if (user.role === "parent") {
+      const { data: link, error: linkError } = await supabase
+        .from("parent_children")
+        .select("child_id")
+        .eq("parent_id", user.id)
+        .eq("child_id", id)
+        .maybeSingle();
+
+      if (linkError) {
+        throw new Error(`Failed to load parent child link: ${linkError.message}`);
+      }
+      if (!link) {
+        return null;
+      }
+    }
 
     const { data, error } = await supabase
       .from("childrens")
@@ -210,17 +226,44 @@ export const getChildProfile = cache(
 
 export const getKidsData = cache(async (): Promise<KidsData> => {
   await io();
-  await requireAuth();
+  const user = await requireAppUser();
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
 
+  let linkedChildIds: string[] | null = null;
+  if (user.role === "parent") {
+    const { data: links, error: linksError } = await supabase
+      .from("parent_children")
+      .select("child_id")
+      .eq("parent_id", user.id);
+
+    if (linksError) {
+      throw new Error(`Failed to load parent children links: ${linksError.message}`);
+    }
+
+    linkedChildIds = [
+      ...new Set(
+        ((links ?? []) as unknown as { child_id: string }[]).map(
+          (row) => row.child_id,
+        ),
+      ),
+    ];
+  }
+
+  let childrenQuery = supabase
+    .from("childrens")
+    .select(
+      "id, room_id, full_name, birth_date, enrolled_at, medical_notes, allergy_tags",
+    );
+  if (linkedChildIds !== null) {
+    childrenQuery = childrenQuery.in("id", linkedChildIds);
+  }
+
   const [roomsResult, childrenResult] = await Promise.all([
     supabase.from("rooms").select("id, name, daycare_id"),
-    supabase
-      .from("childrens")
-      .select(
-        "id, room_id, full_name, birth_date, enrolled_at, medical_notes, allergy_tags",
-      ),
+    linkedChildIds !== null && linkedChildIds.length === 0
+      ? Promise.resolve({ data: [] as ChildRow[], error: null })
+      : childrenQuery,
   ]);
 
   if (roomsResult.error) {
@@ -230,15 +273,24 @@ export const getKidsData = cache(async (): Promise<KidsData> => {
     throw new Error(`Failed to load children: ${childrenResult.error.message}`);
   }
 
-  const roomRows = (roomsResult.data ?? []) as KidsRoomRow[];
   const childRows = sortChildRows((childrenResult.data ?? []) as ChildRow[]);
+  const allowedRoomIds =
+    linkedChildIds === null
+      ? null
+      : new Set(childRows.map((row) => row.room_id));
+  const allRoomRows = (roomsResult.data ?? []) as KidsRoomRow[];
+  const roomRows = sortKidsRoomRows(
+    allowedRoomIds === null
+      ? allRoomRows
+      : allRoomRows.filter((room) => allowedRoomIds.has(room.id)),
+  );
   const parentsByChild = await getParentsByChildIds(
     supabase,
     childRows.map((row) => row.id),
   );
 
   return {
-    rooms: sortKidsRoomRows(roomRows),
+    rooms: roomRows,
     children: childRows.map((row) => ({
       ...mapChildRow(row),
       parents: parentsByChild.get(row.id) ?? [],

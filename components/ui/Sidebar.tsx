@@ -17,6 +17,7 @@ export function SidebarContent({
   onClose,
   onNewPostOpen,
 }: SidebarContentProps) {
+  const canManage = user.role === "staff" || user.role === "admin";
   const handleBeforeOpen =
     onClose || onNewPostOpen
       ? () => {
@@ -43,10 +44,10 @@ export function SidebarContent({
         ) : null}
       </div>
 
-      <NewPostButton onBeforeOpen={handleBeforeOpen} />
+      {canManage ? <NewPostButton onBeforeOpen={handleBeforeOpen} /> : null}
 
-      <Suspense fallback={<NavLinksFallback />}>
-        <NavLinks />
+      <Suspense fallback={<NavLinksFallback role={user.role} />}>
+        <NavLinks role={user.role} />
       </Suspense>
 
       <div className="mt-2.5 border-t border-line pt-3.5">
