@@ -34,6 +34,7 @@ function NavList({
           pathname !== null &&
           item.href !== "#" &&
           (pathname === item.href ||
+            (item.href === "/" && pathname.startsWith("/posts")) ||
             (item.href !== "/" && pathname.startsWith(item.href)));
 
         return (
