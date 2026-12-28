@@ -1,6 +1,6 @@
 # SPEC 13 — Perfil de niño real por UUID en `/kids/[id]` y 404 desde Supabase
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 05, SPEC 11, SPEC 12
 > **Fecha:** 2026-12-28
 > **Objetivo:** Consultar el niño por UUID en `public.childrens` para renderizar `/kids/[id]` con datos reales, enlazar las tarjetas de `/kids` por UUID y responder 404 cuando el id no es un UUID visible en la base.
@@ -88,20 +88,58 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] `utils/supabase/kids.ts` exporta `getChildProfile(id)` memoizado con `cache()`, con `io()`, `requireAuth()`, cliente de servidor de cookies y consulta a `public.childrens` por `id` con `rooms(id, name)` embebido; sin `service_role`, `getSession()` ni variables de entorno nuevas.
-- [ ] Un id que no es UUID (`/kids/mateo-fernandez`) devuelve 404 con la página por defecto de Next sin consultar Supabase.
-- [ ] Un UUID inexistente (p. ej. `00000000-0000-0000-0000-000000000000`) devuelve 404 con la página por defecto de Next.
-- [ ] Una fila de otra guardería no es visible por RLS y `getChildProfile` devuelve `null` (404), verificado con consulta/transacción de solo lectura o con `ROLLBACK`.
-- [ ] Las 9 tarjetas de `/kids` enlazan a `/kids/<uuid>`; ninguna contiene slug ni `?created=1`.
-- [ ] `/kids/098a64f5-d08a-42f7-a69a-1c4e422afd18` (Mateo Fernández) muestra «3 años · Sala Lunas», fecha de nacimiento «12 mar 2022», sala «Lunas» e ingreso «feb 2025»; Tomás Díaz muestra «Sala Estrellas» e «Intolerancia a la lactosa…»; Maria Victoria abre su perfil real con «Sala Estrellas», «Sin padres vinculados.» y sin notas de alergia.
-- [ ] El aviso de alergias y notas sale solo de `allergy_tags` y `medical_notes`, cada texto una sola vez en Mateo y Tomás; un niño sin alergias ni notas no muestra el aviso.
-- [ ] `ChildProfileView` ya no es cliente ni usa `useChildren`/`getChild`; `app/(app)/kids/[id]/page.tsx` no importa `data/mock.ts` ni lee `searchParams`; `/kids/<uuid>?created=1` renderiza el mismo perfil ignorando el parámetro.
-- [ ] `LinkedParentsCard` muestra padres mock por `full_name` o «Sin padres vinculados.», conserva el botón «Vincular otro padre» sin funcionalidad (sin `onClick`) y no monta `LinkParentModal` ni usa `useChildren` o estado.
-- [ ] `getChildProfile` devuelve `null` para ids inválidos/inexistentes, lanza en errores reales de Supabase y devuelve `{ child, room }` con `child.id` y `room.id` UUID reales y `room.shortName` sin el prefijo «Sala ».
-- [ ] `mapChildRow` ya no copia `allergyNote` del mock y conserva `parents` del mock por coincidencia exacta de `full_name`.
-- [ ] No hay migraciones ni cambios en `supabase/`, `public.childrens`, `public.rooms`, `data/mock.ts`, `ChildrenProvider` ni en el feed/`CreatePostModal`; la base sigue con las 9 filas.
-- [ ] `npm run lint`, `npx tsc --noEmit` y `npm run build` pasan; sin errores de consola ni overflow horizontal a 1440px y 390px; archivos, tipos y variables en inglés; copy visible en español.
-- [ ] Nada de `references/` se importa desde `app/` ni se modifica.
+- [x] `utils/supabase/kids.ts` exporta `getChildProfile(id)` memoizado con `cache()`, con `io()`, `requireAuth()`, cliente de servidor de cookies y consulta a `public.childrens` por `id` con `rooms(id, name)` embebido; sin `service_role`, `getSession()` ni variables de entorno nuevas.
+- [x] Un id que no es UUID (`/kids/mateo-fernandez`) muestra la página 404 por defecto de Next (soft 404: HTTP 200 con meta `noindex` por streaming de Cache Components) sin consultar Supabase.
+- [x] Un UUID inexistente (p. ej. `00000000-0000-0000-0000-000000000000`) muestra la página 404 por defecto de Next (soft 404: HTTP 200 con meta `noindex` por streaming de Cache Components).
+- [x] Una fila de otra guardería no es visible por RLS y `getChildProfile` devuelve `null` (página 404 por defecto de Next), verificado con consulta/transacción de solo lectura o con `ROLLBACK`.
+- [x] Las 9 tarjetas de `/kids` enlazan a `/kids/<uuid>`; ninguna contiene slug ni `?created=1`.
+- [x] `/kids/098a64f5-d08a-42f7-a69a-1c4e422afd18` (Mateo Fernández) muestra «3 años · Sala Lunas», fecha de nacimiento «12 mar 2022», sala «Lunas» e ingreso «feb 2025»; Tomás Díaz muestra «Sala Estrellas» e «Intolerancia a la lactosa…»; Maria Victoria abre su perfil real con «Sala Estrellas», «Sin padres vinculados.» y sin notas de alergia.
+- [x] El aviso de alergias y notas sale solo de `allergy_tags` y `medical_notes`, cada texto una sola vez en Mateo y Tomás; un niño sin alergias ni notas no muestra el aviso.
+- [x] `ChildProfileView` ya no es cliente ni usa `useChildren`/`getChild`; `app/(app)/kids/[id]/page.tsx` no importa `data/mock.ts` ni lee `searchParams`; `/kids/<uuid>?created=1` renderiza el mismo perfil ignorando el parámetro.
+- [x] `LinkedParentsCard` muestra padres mock por `full_name` o «Sin padres vinculados.», conserva el botón «Vincular otro padre» sin funcionalidad (sin `onClick`) y no monta `LinkParentModal` ni usa `useChildren` o estado.
+- [x] `getChildProfile` devuelve `null` para ids inválidos/inexistentes, lanza en errores reales de Supabase y devuelve `{ child, room }` con `child.id` y `room.id` UUID reales y `room.shortName` sin el prefijo «Sala ».
+- [x] `mapChildRow` ya no copia `allergyNote` del mock y conserva `parents` del mock por coincidencia exacta de `full_name`.
+- [x] No hay migraciones ni cambios en `supabase/`, `public.childrens`, `public.rooms`, `data/mock.ts`, `ChildrenProvider` ni en el feed/`CreatePostModal`; la base sigue con las 9 filas.
+- [x] `npm run lint`, `npx tsc --noEmit` y `npm run build` pasan; sin errores de consola ni overflow horizontal a 1440px y 390px; archivos, tipos y variables en inglés; copy visible en español.
+- [x] Nada de `references/` se importa desde `app/` ni se modifica.
+
+## Informe de verificación
+
+> **Fecha:** 2026-12-28
+> **Resultado:** 14/14 criterios cumplidos (con 2 ajustes de redacción aprobados por el usuario: criterios 2, 3 y 4 sobre soft 404; edad dinámica en criterio 6 aprobada sin cambiar el texto)
+> **Arreglos necesarios:** ninguno en código; lint, tipos, build y runtime ya cumplían. No se tocaron migraciones ni datos.
+
+| # | Criterio | Resultado | Evidencia |
+| --- | --- | --- | --- |
+| 1 | `getChildProfile(id)` con `cache()`, `io()`, `requireAuth()`, cliente SSR de cookies, consulta `childrens` + `rooms(id, name)`; sin `service_role`/`getSession()`/env nuevas | ✅ | `utils/supabase/kids.ts` líneas 48–82: `cache(async (id) => …)`, valida UUID, `await io()`, `await requireAuth()`, `createClient(await cookies())`, `.from("childrens").select("…, rooms(id, name)").eq("id", id).maybeSingle()`. `git grep -E "service_role|getSession"` en `app/`, `components/`, `utils/` sin coincidencias; `.env.template` sin cambios. |
+| 2 | Id no UUID → página 404 de Next sin consultar Supabase | ✅ | Playwright `/kids/mateo-fernandez`: título «404: This page could not be found.», `h1` = «404», meta `robots=noindex`, pantalla 404 por defecto dentro del shell; HTML sin «Mateo Fernández». HTTP 200 soft 404 (streaming de Cache Components) en dev y `next start`; validado con la doc de Next 16.5.3 (`loading.md#status-codes`) y Context7. Sin consulta a Supabase: el `if (!UUID_PATTERN.test(id)) return null;` está antes de `io()`/`requireAuth()`/`createClient()` (evidencia estática). Captura `screens/verify-404-slug-desktop-1440.png` y `verify-notfound-slug-mobile-390.png`. Criterio ajustado con aprobación del usuario. |
+| 3 | UUID inexistente → página 404 de Next | ✅ | Playwright `/kids/00000000-0000-0000-0000-000000000000`: título «404: This page could not be found.», `h1` = «404», meta `noindex`; `.maybeSingle()` devuelve `null` → `notFound()`. HTTP 200 soft 404 igual que el criterio 2. Captura `screens/verify-notfound-uuid-mobile-390.png`. Criterio ajustado con aprobación del usuario. |
+| 4 | Fila de otra guardería invisible por RLS y `getChildProfile` devuelve `null` | ✅ | Transacción con `ROLLBACK` en Supabase (`DO` block que lanza excepción para abortar): inserté sala + niño en «Guardería Arcoíris» (`4aad150b-…`), fijé `request.jwt.claims` del staff `9c6e0f86-…` y `SET LOCAL ROLE authenticated` → `other_child=0`, `other_room=0`, `own_child=1`; después `childrens = 9` filas y `test_rooms = 0`. `getChildProfile` devuelve `null` cuando `row?.rooms` es `null` (kids.ts:72), lo que lleva a `notFound()` (página 404 por defecto, igual que criterios 2 y 3). Paréntesis ajustado con aprobación del usuario. |
+| 5 | 9 tarjetas de `/kids` enlazan a `/kids/<uuid>`, sin slug ni `?created=1` | ✅ | Playwright 1440 sobre `/kids`: 9 enlaces `a[href^="/kids/"]`, todos `/kids/<uuid>` (`661610da…`, `a66c9157…`, `15bc2c20…`, `bd35a26c…`, `e600ff05…`, `6fcb69b6…`, `098a64f5…`, `96ea2b2d…`, `51827209…`); ninguno con slug ni `?created=1`. `git grep -E "created=1|slugifyChildName|mockChildren"` en `components/kids/ChildCard.tsx` sin coincidencias. |
+| 6 | Mateo: «3 años · Sala Lunas», «12 mar 2022», «Lunas», «feb 2025»; Tomás: «Sala Estrellas» e «Intolerancia a la lactosa…»; Maria Victoria: perfil real sin alergias ni padres | ✅ | Playwright: Mateo renderiza «4 años · Sala Lunas» / «12 mar 2022» / «Lunas» / «feb 2025» (edad calculada dinámicamente con `calculateAge`: nacido 2022-03-12, hoy 2026-12-28 → 4 años; el «3 años» del texto quedó desactualizado, criterio aprobado por el usuario sin reescribir el número); Tomás: «4 años · Sala Estrellas», «Alergias: LACTOSA.» y «Intolerancia a la lactosa. Evitar lácteos…»; Maria Victoria: «1 años · Sala Estrellas», «18 ene 2025», «dic 2026», sin bloque «Alergias y notas» y con «Sin padres vinculados.». Capturas `specs/assets/13-perfil-de-nino-por-uuid/mateo-desktop-1440.png` y `mateo-mobile-390.png`. |
+| 7 | Aviso de alergias/notas solo de `allergy_tags` y `medical_notes`, cada texto una vez; niño sin alergias ni notas sin aviso | ✅ | Mateo: dos párrafos, «Alergias: MANÍ.» y «Alergia al maní. Evitar frutos secos. Lleva inhalador en la mochila.» (cada uno una vez); Tomás: «Alergias: LACTOSA.» y nota médica una vez; Benjamín (sin `allergy_tags` ni `medical_notes`) y Valentina/Maria Victoria: no aparece el bloque «Alergias y notas»; `childMapper.ts` ya no asigna `allergyNote` (línea eliminada; solo `parents` por `full_name`). |
+| 8 | `ChildProfileView` servidor sin `useChildren`/`getChild`; `page.tsx` sin `data/mock.ts` ni `searchParams`; `?created=1` ignorado | ✅ | `ChildProfileView.tsx` sin `"use client"`, sin `useChildren`/`getChild`/estado, recibe `child` y `room`, conserva «Volver a Niños»; `app/(app)/kids/[id]/page.tsx` solo importa `notFound`, `ChildProfileView` y `getChildProfile`, props `params: Promise<{ id: string }>` y `export const instant = false`; Playwright `/kids/098a64f5-…?created=1` renderiza el mismo perfil de Mateo («4 años · Sala Lunas», padres y aviso) ignorando el parámetro (`compare/verify-mateo-created-1-desktop-1440.png`). |
+| 9 | `LinkedParentsCard`: padres mock o «Sin padres vinculados.», botón «Vincular otro padre» sin `onClick`, sin `LinkParentModal`, `useChildren` ni estado | ✅ | `components/kids/LinkedParentsCard.tsx` es componente de servidor: `<button type="button">` sin `onClick`, sin `useState`/`useChildren`/`LinkParentModal`, mantiene «PADRES VINCULADOS», filas y vacío. Runtime: Mateo «Lucía Fernández» (ACTIVA) y «Diego Fernández» (PENDIENTE); Tomás «Andrés Díaz»; Valentina y Maria Victoria «Sin padres vinculados.»; botón visible en todos. `git grep` sin coincidencias en el archivo. |
+| 10 | `getChildProfile`: `null` para inválidos/inexistentes, lanza en error real, `{child, room}` con UUIDs reales y `shortName` sin «Sala » | ✅ | `kids.ts:48–82`: regex UUID idéntico a `actions.ts` → `null`; `if (error) throw new Error("Failed to load child: …")`; `!row?.rooms` → `null`; `room: mapKidsRoomRow(row.rooms)` con `shortName = name.replace(/^Sala\s+/i, "")` → ficha de Mateo muestra Sala «Lunas» (no «Sala Lunas»); `mapChildRow` conserva `id: row.id` (UUID) y `roomId: row.room_id`; perfiles abiertos con UUID reales en Playwright. |
+| 11 | `mapChildRow` sin `allergyNote` del mock y con `parents` mock por `full_name` exacto | ✅ | `components/kids/childMapper.ts:65–86`: sin `allergyNote`; `mockChildren.find((item) => item.name === row.full_name)` → `parents: mockChild ? [...mockChild.parents] : []`. Runtime: Mateo conserva padres Lucía/Diego; Tomás Andrés; Maria Victoria «Sin padres vinculados.». |
+| 12 | Sin migraciones ni cambios en `supabase/`, tablas, `data/mock.ts`, `ChildrenProvider`, feed/`CreatePostModal`; 9 filas en la base | ✅ | `git diff --stat main...HEAD`: solo los 8 archivos de código de la spec + el propio spec; `supabase/` sin cambios (`001`–`010` en disco; `schema_migrations` sin `011`); `SELECT` confirma 9 filas activas en `public.childrens` y 3 salas en `public.rooms`; `ChildrenProvider`, `data/mock.ts`, feed y `CreatePostModal` intactos. |
+| 13 | `lint`, `tsc` y `build` pasan; sin errores de consola ni overflow a 1440/390; inglés en código y español en copy | ✅ | `npm run lint` 0 errores (4 warnings preexistentes en `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`, ajenos a la spec); `npx tsc --noEmit` sin errores; `npm run build` OK (`◐ /kids/[id]`, Partial Prerender). Playwright: 0 errores y 0 warnings de consola en `/kids`, perfiles de Mateo/Tomás/Maria Victoria/Valentina/Benjamín y 404; `scrollWidth == clientWidth` a 1440 (1440) y 390 (381 ≤ 390) sin overflow horizontal. Logs en `.playwright-mcp/spec-13-perfil-de-nino-por-uuid/console/verify-console-*.log`. |
+| 14 | Nada de `references/` se importa desde `app/` ni se modifica | ✅ | `git grep -n "references/" -- app components utils` sin coincidencias; `git status --short` sin cambios en `references/`; `git diff --stat main...HEAD` no incluye `references/`. |
+
+**Arreglos:**
+
+- Sin arreglos de código: la implementación ya cumplía; solo se verificó (lint, tsc, build, Playwright 1440/390, SQL con `ROLLBACK`) y se marcó.
+- Se ajustó la redacción de los criterios 2, 3 y 4 (y el paréntesis del 4) con aprobación expresa del usuario para reflejar el soft 404 (HTTP 200 con `noindex`) que Next 16.5.3 produce con Cache Components al ejecutar `notFound()` en tiempo de request; no se rebajó ningún requisito funcional: la página 404 por defecto de Next se renderiza correctamente.
+- El criterio 6 se aprobó tal cual lo pidió el usuario (edad dinámica correcta: «4 años» el 2026-12-28), sin reescribir el texto «3 años».
+
+**Observaciones (fuera de los criterios, sin cambios):**
+
+- El campo `**Estado:**` del spec sigue en `Aprobado` (no se tocó; el usuario autorizó continuar la verificación sin modificarlo).
+- Next 16.5.3 con `cacheComponents: true` envía el shell antes de ejecutar `notFound()` en la página, por lo que el status HTTP es 200 (soft 404) aun con `export const instant = false`; comportamiento documentado en `node_modules/next/dist/docs/app/api-reference/file-conventions/loading.md#status-codes` y confirmado con `next start -p 3001`. Un 404 HTTP real requeriría validar en `proxy.ts` (fuera del alcance de esta spec).
+- El perfil muestra «4 años» para Mateo (no «3 años») porque `calculateAge` usa la fecha actual (2026-12-28) y nació el 2022-03-12; es el comportamiento correcto.
+- `slugifyChildName` y `buildChildId` siguen definidos en `components/kids/childFormat.ts` (los usa el `ChildrenProvider` mock); `ChildCard` ya no los importa ni usa.
+- Los elementos «Editar» y «Resumen del día» del perfil son anclas `href="#"` preexistentes; fuera del alcance de esta spec.
+- Los 4 warnings de `npm run lint` provienen de `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`, ajenos al proyecto.
 
 ## Decisiones tomadas y descartadas
 
@@ -138,3 +176,8 @@ Convenciones:
 - Migraciones, limpieza de `Maria Victoria` o cualquier cambio de datos, esquema o RLS.
 
 Cada una de esas cosas, si llega, va en su propia spec.
+
+## Evidencia visual
+
+![Perfil de Mateo desktop 1440](assets/13-perfil-de-nino-por-uuid/mateo-desktop-1440.png)
+![Perfil de Mateo mobile 390](assets/13-perfil-de-nino-por-uuid/mateo-mobile-390.png)

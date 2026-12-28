@@ -1,6 +1,6 @@
 # SPEC 09 — Autenticación real (email y contraseña) y protección de rutas
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 03
 > **Fecha:** 2026-12-26
 > **Objetivo:** Conectar `/login` a Supabase Auth con email y contraseña y proteger las rutas de `(app)` mediante `proxy.ts` y verificación de sesión en servidor.
