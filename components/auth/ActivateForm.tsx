@@ -8,50 +8,32 @@ import {
   type ActivateParentResult,
 } from "@/app/(auth)/activate/actions";
 import { CheckIcon } from "@/components/ui/icons";
-import {
-  INVITATION_CODE_PATTERN,
-  isValidParentEmail,
-  normalizeInvitationCode,
-  normalizeParentEmail,
-} from "@/components/kids/parentFormat";
 import { AuthField } from "./AuthField";
 import { InviteCard } from "./InviteCard";
 
 interface ActivateFormProps {
-  initialCode?: string;
+  initialCode: string;
+  initialToken: string;
+  initialEmail: string;
+  childName: string;
+  roomName: string;
 }
 
 interface ActivateErrors {
-  code?: string;
-  email?: string;
   password?: string;
   consent?: string;
   form?: string;
 }
 
 const errorClassName = "mt-1.5 text-[12.5px] font-bold text-accent";
+const readOnlyClassName =
+  "read-only:cursor-default read-only:bg-[#F8F4EE]! read-only:text-soft!";
 
 function validateClient(input: {
-  code: string;
-  email: string;
   password: string;
   photoConsent: boolean;
 }): ActivateErrors {
   const errors: ActivateErrors = {};
-  const code = normalizeInvitationCode(input.code);
-  const email = normalizeParentEmail(input.email);
-
-  if (!code) {
-    errors.code = "Ingresá el código de invitación.";
-  } else if (!INVITATION_CODE_PATTERN.test(code)) {
-    errors.code = "El código de invitación no es válido.";
-  }
-
-  if (!email) {
-    errors.email = "Ingresá tu email.";
-  } else if (!isValidParentEmail(email)) {
-    errors.email = "Ingresá un email válido.";
-  }
 
   if (!input.password) {
     errors.password = "Creá una contraseña.";
@@ -67,16 +49,18 @@ function validateClient(input: {
   return errors;
 }
 
-export function ActivateForm({ initialCode = "" }: ActivateFormProps) {
+export function ActivateForm({
+  initialCode,
+  initialToken,
+  initialEmail,
+  childName,
+  roomName,
+}: ActivateFormProps) {
   const router = useRouter();
-  const codeInputRef = useRef<HTMLInputElement>(null);
-  const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const consentInputRef = useRef<HTMLInputElement>(null);
   const submitButtonRef = useRef<HTMLButtonElement>(null);
 
-  const [code, setCode] = useState(initialCode);
-  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [photoConsent, setPhotoConsent] = useState(false);
   const [errors, setErrors] = useState<ActivateErrors>({});
@@ -94,11 +78,7 @@ export function ActivateForm({ initialCode = "" }: ActivateFormProps) {
   }
 
   function focusFirstError(nextErrors: ActivateErrors) {
-    if (nextErrors.code) {
-      codeInputRef.current?.focus();
-    } else if (nextErrors.email) {
-      emailInputRef.current?.focus();
-    } else if (nextErrors.password) {
+    if (nextErrors.password) {
       passwordInputRef.current?.focus();
     } else if (nextErrors.consent) {
       consentInputRef.current?.focus();
@@ -113,7 +93,7 @@ export function ActivateForm({ initialCode = "" }: ActivateFormProps) {
       return;
     }
 
-    const nextErrors = validateClient({ code, email, password, photoConsent });
+    const nextErrors = validateClient({ password, photoConsent });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       focusFirstError(nextErrors);
@@ -122,8 +102,8 @@ export function ActivateForm({ initialCode = "" }: ActivateFormProps) {
 
     setPending(true);
     const result: ActivateParentResult = await activateParentAccount({
-      code,
-      email,
+      code: initialCode,
+      token: initialToken,
       password,
       photoConsent,
     });
@@ -144,51 +124,30 @@ export function ActivateForm({ initialCode = "" }: ActivateFormProps) {
 
   return (
     <div>
-      <InviteCard code={code} email={email} className="mb-[22px]" />
+      <InviteCard
+        childName={childName}
+        roomName={roomName}
+        className="mb-[22px]"
+      />
       <form onSubmit={handleSubmit} noValidate>
         <AuthField
           id="invite-code"
-          inputRef={codeInputRef}
           label="CÓDIGO DE INVITACIÓN"
-          placeholder="7K4P9"
-          value={code}
-          onChange={(event) => {
-            setCode(event.target.value);
-            clearError("code");
-            clearError("form");
-          }}
-          inputClassName="font-display text-[18px] font-bold tracking-[3px]"
+          value={initialCode}
+          readOnly
+          inputClassName={`font-display text-[18px] font-bold tracking-[3px] ${readOnlyClassName}`}
           className="mb-[18px]"
-          aria-invalid={Boolean(errors.code)}
-          aria-describedby={errors.code ? "invite-code-error" : undefined}
         />
-        {errors.code ? (
-          <p id="invite-code-error" role="alert" className={errorClassName}>
-            {errors.code}
-          </p>
-        ) : null}
         <AuthField
           id="activate-email"
-          inputRef={emailInputRef}
           label="EMAIL"
           type="email"
           autoComplete="email"
-          placeholder="tu@email.com"
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-            clearError("email");
-            clearError("form");
-          }}
+          value={initialEmail}
+          readOnly
+          inputClassName={readOnlyClassName}
           className="mb-[18px]"
-          aria-invalid={Boolean(errors.email)}
-          aria-describedby={errors.email ? "activate-email-error" : undefined}
         />
-        {errors.email ? (
-          <p id="activate-email-error" role="alert" className={errorClassName}>
-            {errors.email}
-          </p>
-        ) : null}
         <AuthField
           id="activate-password"
           inputRef={passwordInputRef}
