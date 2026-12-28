@@ -7,26 +7,25 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
-import {
-  INVITATION_CODE,
-  type Child,
-  type ParentRelation,
-} from "@/data/mock";
+import type { ParentRelation } from "@/data/mock";
+import { createParentInvitation } from "@/app/(app)/kids/[id]/actions";
 import { CloseIcon, InfoIcon, SendIcon } from "@/components/ui/icons";
-import type { NewParentInvitation } from "./ChildrenProvider";
 import {
-  validateParentInvitation,
-  type ParentValidationErrors,
+  generateInvitationCode,
+  hasValidationErrors,
+  validateParentInvitationForm,
+  type ParentInvitationFormErrors,
 } from "./parentFormat";
 
 interface LinkParentModalProps {
   open: boolean;
-  child: Child;
+  child: { id: string; name: string };
   onClose: () => void;
-  onInvite: (input: NewParentInvitation) => void;
+  onInvited: () => void;
 }
 
-type ErrorKey = keyof ParentValidationErrors;
+type ModalErrors = ParentInvitationFormErrors & { form?: string };
+type ErrorKey = keyof ModalErrors;
 
 const relationOptions: ParentRelation[] = ["Mamá", "Papá", "Tutor/a"];
 
@@ -42,27 +41,23 @@ export function LinkParentModal({
   open,
   child,
   onClose,
-  onInvite,
+  onInvited,
 }: LinkParentModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
+  const relationRef = useRef<HTMLButtonElement>(null);
   const submitButtonRef = useRef<HTMLButtonElement>(null);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [relation, setRelation] = useState<ParentRelation>("Mamá");
-  const [errors, setErrors] = useState<ParentValidationErrors>({});
+  const [code, setCode] = useState("");
+  const [errors, setErrors] = useState<ModalErrors>({});
+  const [submitting, setSubmitting] = useState(false);
 
   const childFirstName = child.name.split(/\s+/)[0] ?? child.name;
-
-  function resetForm() {
-    setName("");
-    setEmail("");
-    setRelation("Mamá");
-    setErrors({});
-  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -70,7 +65,12 @@ export function LinkParentModal({
       return;
     }
 
-    resetForm();
+    setName("");
+    setEmail("");
+    setRelation("Mamá");
+    setCode(generateInvitationCode());
+    setErrors({});
+    setSubmitting(false);
     triggerRef.current =
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -95,6 +95,12 @@ export function LinkParentModal({
       triggerRef.current?.focus();
     };
   }, [open]);
+
+  function handleClose() {
+    if (!submitting) {
+      onClose();
+    }
+  }
 
   function clearErrors(...keys: ErrorKey[]) {
     setErrors((current) => {
@@ -136,33 +142,63 @@ export function LinkParentModal({
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const nextErrors = validateParentInvitation(child, { name, email });
-    setErrors(nextErrors);
-
+  function focusFirstError(nextErrors: ModalErrors) {
     if (nextErrors.name) {
       nameInputRef.current?.focus();
-      return;
-    }
-    if (nextErrors.email) {
+    } else if (nextErrors.email) {
       emailInputRef.current?.focus();
-      return;
-    }
-    if (nextErrors.form) {
+    } else if (nextErrors.relation) {
+      relationRef.current?.focus();
+    } else if (nextErrors.form) {
       submitButtonRef.current?.focus();
+    }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) {
       return;
     }
 
-    onInvite({
-      childId: child.id,
+      const nextErrors: ModalErrors = validateParentInvitationForm({
       name,
       email,
       relation,
     });
-    resetForm();
-    onClose();
+    setErrors(nextErrors);
+    if (hasValidationErrors(nextErrors)) {
+      focusFirstError(nextErrors);
+      return;
+    }
+
+    setSubmitting(true);
+    const result = await createParentInvitation({
+      childId: child.id,
+      name,
+      email,
+      relation,
+      code,
+    });
+    setSubmitting(false);
+
+    if (result.ok) {
+      onClose();
+      onInvited();
+      return;
+    }
+
+    const serverErrors: ModalErrors = {
+      ...(result.field === "name" ? { name: result.error } : {}),
+      ...(result.field === "email" ? { email: result.error } : {}),
+      ...(!result.field || result.field === "form"
+        ? { form: result.error }
+        : {}),
+    };
+    setErrors(serverErrors);
+    if (result.regenerateCode) {
+      setCode(generateInvitationCode());
+    }
+    focusFirstError(serverErrors);
   }
 
   return (
@@ -171,12 +207,12 @@ export function LinkParentModal({
       aria-labelledby="link-parent-title"
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        handleClose();
       }}
       onKeyDown={handleDialogKeyDown}
       onClick={(event) => {
         if (event.target === dialogRef.current) {
-          onClose();
+          handleClose();
         }
       }}
       className="app-dialog m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[480px] overflow-y-auto rounded-[24px] border border-[#ECE0D0] bg-[#FBF4EC] p-0 text-[#3F362E] shadow-[0_20px_50px_-24px_rgba(63,54,46,0.35)]"
@@ -196,9 +232,10 @@ export function LinkParentModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
+            disabled={submitting}
             aria-label="Cerrar"
-            className="flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-[10px] bg-[#F0E6D8] text-[#94887B]"
+            className="flex h-[34px] w-[34px] cursor-pointer items-center justify-center rounded-[10px] bg-[#F0E6D8] text-[#94887B] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <CloseIcon strokeWidth={2.2} />
           </button>
@@ -232,7 +269,7 @@ export function LinkParentModal({
               className={`${inputClassName} ${errors.name ? invalidInputClassName : validInputClassName}`}
             />
             {errors.name ? (
-              <p id="parent-name-error" className={errorClassName}>
+              <p id="parent-name-error" role="alert" className={errorClassName}>
                 {errors.name}
               </p>
             ) : null}
@@ -257,7 +294,7 @@ export function LinkParentModal({
               className={`${inputClassName} ${errors.email ? invalidInputClassName : validInputClassName}`}
             />
             {errors.email ? (
-              <p id="parent-email-error" className={errorClassName}>
+              <p id="parent-email-error" role="alert" className={errorClassName}>
                 {errors.email}
               </p>
             ) : null}
@@ -273,18 +310,25 @@ export function LinkParentModal({
             <div
               role="radiogroup"
               aria-labelledby="parent-relation-label"
+              aria-describedby={
+                errors.relation ? "parent-relation-error" : undefined
+              }
               className="flex flex-wrap gap-[9px]"
             >
-              {relationOptions.map((option) => {
+              {relationOptions.map((option, index) => {
                 const isActive = relation === option;
 
                 return (
                   <button
                     key={option}
+                    ref={index === 0 ? relationRef : undefined}
                     type="button"
                     role="radio"
                     aria-checked={isActive}
-                    onClick={() => setRelation(option)}
+                    onClick={() => {
+                      setRelation(option);
+                      clearErrors("relation", "form");
+                    }}
                     className={`min-w-[88px] flex-1 cursor-pointer rounded-[999px] border-[1.5px] p-[11px] text-[14px] font-extrabold ${
                       isActive
                         ? "border-[#9FB8EC] bg-[#CCD8F4] text-[#4E72C8]"
@@ -296,6 +340,15 @@ export function LinkParentModal({
                 );
               })}
             </div>
+            {errors.relation ? (
+              <p
+                id="parent-relation-error"
+                role="alert"
+                className={errorClassName}
+              >
+                {errors.relation}
+              </p>
+            ) : null}
           </div>
 
           <div className="mb-5 rounded-[16px] border-[1.5px] border-dashed border-[#E6D08A] bg-[#FBF1D6] p-[18px] text-center">
@@ -303,7 +356,7 @@ export function LinkParentModal({
               CÓDIGO DE INVITACIÓN
             </div>
             <div className="font-display text-[34px] font-semibold tracking-[7px] text-[#8A7234]">
-              {INVITATION_CODE}
+              {code}
             </div>
             <div className="mt-[6px] text-[13px] text-[#A88526]">
               Vence en 7 días
@@ -323,10 +376,12 @@ export function LinkParentModal({
           <button
             ref={submitButtonRef}
             type="submit"
-            className="flex w-full cursor-pointer items-center justify-center gap-[9px] rounded-[14px] bg-[linear-gradient(180deg,#F4977E,#EE8164)] p-[14px] text-[15.5px] font-extrabold text-white shadow-[0_10px_22px_-8px_rgba(238,129,100,0.7)]"
+            disabled={submitting}
+            aria-busy={submitting}
+            className="flex w-full cursor-pointer items-center justify-center gap-[9px] rounded-[14px] bg-[linear-gradient(180deg,#F4977E,#EE8164)] p-[14px] text-[15.5px] font-extrabold text-white shadow-[0_10px_22px_-8px_rgba(238,129,100,0.7)] disabled:cursor-not-allowed disabled:opacity-70"
           >
             <SendIcon />
-            Enviar invitación
+            {submitting ? "Enviando…" : "Enviar invitación"}
           </button>
         </div>
       </form>

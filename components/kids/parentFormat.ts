@@ -1,36 +1,68 @@
-import {
-  INVITATION_CODE,
-  MAX_PARENTS_PER_CHILD,
-  type AvatarTone,
-  type Child,
-  type LinkedParent,
-  type ParentRelation,
-} from "@/data/mock";
+import type { ParentRelation } from "@/data/mock";
 
 export type ParentRelationDb = "mother" | "father" | "guardian";
 
-const emailPattern = /^\S+@\S+\.\S+$/;
+export const INVITATION_CODE_PATTERN = /^[A-Z0-9]{5}$/;
 
-const avatarToneOrder: AvatarTone[] = ["sky", "rose", "mint", "sun", "lilac"];
+const INVITATION_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const emailPattern = /^\S+@\S+\.\S+$/;
 
 export const parentErrorMessages = {
   nameRequired: "Ingresá el nombre del padre/madre.",
   emailRequired: "Ingresá el email.",
   emailInvalid: "Ingresá un email válido.",
+  relationRequired: "Elegí el parentesco.",
+  invalidCode: "El código de invitación no es válido.",
   maxParents: "Este niño ya tiene 4 padres vinculados.",
-  duplicateEmail: "Ese email ya está invitado para este niño.",
+  duplicateEmail: "Ese email ya está vinculado o invitado para este niño.",
+  forbidden: "No tenés permisos para invitar padres.",
+  createFailed: "No pudimos crear la invitación. Intentá de nuevo.",
+  sendFailed: "No pudimos enviar la invitación. Intentá de nuevo.",
 } as const;
 
-export interface ParentValidationErrors {
+export interface ParentInvitationFormErrors {
   name?: string;
   email?: string;
-  form?: string;
+  relation?: string;
 }
 
-export interface ParentInvitationInput {
+export interface ParentInvitationFormInput {
   name: string;
   email: string;
   relation: ParentRelation;
+}
+
+export function generateInvitationCode(): string {
+  const values = new Uint32Array(5);
+  crypto.getRandomValues(values);
+  const limit = Math.floor(0x100000000 / INVITATION_CODE_ALPHABET.length) *
+    INVITATION_CODE_ALPHABET.length;
+
+  let code = "";
+  for (const value of values) {
+    const index = value < limit
+      ? value % INVITATION_CODE_ALPHABET.length
+      : (value - limit) % INVITATION_CODE_ALPHABET.length;
+    code += INVITATION_CODE_ALPHABET[index];
+  }
+
+  return code;
+}
+
+export function normalizeInvitationCode(code: string): string {
+  return code.trim().toUpperCase();
+}
+
+export function normalizeParentName(name: string): string {
+  return name.trim().replace(/\s+/g, " ");
+}
+
+export function normalizeParentEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export function isValidParentEmail(email: string): boolean {
+  return emailPattern.test(email);
 }
 
 export function relationToDb(relation: ParentRelation): ParentRelationDb {
@@ -57,23 +89,10 @@ export function relationFromDb(value: ParentRelationDb | string): ParentRelation
   }
 }
 
-export function normalizeParentName(name: string): string {
-  return name.trim().replace(/\s+/g, " ");
-}
-
-export function normalizeParentEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
-export function isValidParentEmail(email: string): boolean {
-  return emailPattern.test(email);
-}
-
-export function validateParentInvitation(
-  child: Child,
-  input: { name: string; email: string },
-): ParentValidationErrors {
-  const errors: ParentValidationErrors = {};
+export function validateParentInvitationForm(
+  input: ParentInvitationFormInput,
+): ParentInvitationFormErrors {
+  const errors: ParentInvitationFormErrors = {};
   const name = normalizeParentName(input.name);
   const email = normalizeParentEmail(input.email);
 
@@ -87,63 +106,15 @@ export function validateParentInvitation(
     errors.email = parentErrorMessages.emailInvalid;
   }
 
-  if (child.parents.length >= MAX_PARENTS_PER_CHILD) {
-    errors.form = parentErrorMessages.maxParents;
-  } else if (
-    email &&
-    child.parents.some(
-      (parent) =>
-        parent.email !== undefined &&
-        normalizeParentEmail(parent.email) === email,
-    )
-  ) {
-    errors.form = parentErrorMessages.duplicateEmail;
+  if (!input.relation) {
+    errors.relation = parentErrorMessages.relationRequired;
   }
 
   return errors;
 }
 
-export function hasValidationErrors(errors: ParentValidationErrors): boolean {
-  return Boolean(errors.name || errors.email || errors.form);
-}
-
-function buildParentId(name: string, existingParents: LinkedParent[]): string {
-  const base =
-    name
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "padre";
-
-  const usedIds = new Set(existingParents.map((parent) => parent.id));
-  if (!usedIds.has(base)) {
-    return base;
-  }
-
-  let suffix = 2;
-  while (usedIds.has(`${base}-${suffix}`)) {
-    suffix += 1;
-  }
-
-  return `${base}-${suffix}`;
-}
-
-export function buildInvitedParent(
-  child: Child,
-  existingParents: LinkedParent[],
-  input: ParentInvitationInput,
-): LinkedParent {
-  const name = normalizeParentName(input.name);
-
-  return {
-    id: buildParentId(name, existingParents),
-    name,
-    initial: name.charAt(0).toLocaleUpperCase("es"),
-    relation: input.relation,
-    status: "pending",
-    avatarTone: avatarToneOrder[child.parents.length % avatarToneOrder.length],
-    email: normalizeParentEmail(input.email),
-    invitationCode: INVITATION_CODE,
-  };
+export function hasValidationErrors(
+  errors: ParentInvitationFormErrors,
+): boolean {
+  return Boolean(errors.name || errors.email || errors.relation);
 }
