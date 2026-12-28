@@ -1,11 +1,5 @@
-"use client";
-
-import { useState } from "react";
 import type { Child, LinkedParent, ParentStatus } from "@/data/mock";
-import { PlusIcon } from "@/components/ui/icons";
 import { parentAvatarToneStyles } from "./avatarTones";
-import { useChildren } from "./ChildrenProvider";
-import { LinkParentModal } from "./LinkParentModal";
 
 interface LinkedParentsCardProps {
   child: Child;
@@ -55,9 +49,6 @@ function parentRow(parent: LinkedParent) {
 }
 
 export function LinkedParentsCard({ child }: LinkedParentsCardProps) {
-  const { inviteParent } = useChildren();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
   return (
     <div className="rounded-[16px] border border-line bg-surface px-[18px] py-4">
       <div className="mb-[14px] text-[12.5px] font-extrabold tracking-[0.8px] text-[#8A7C6D]">
@@ -70,27 +61,7 @@ export function LinkedParentsCard({ child }: LinkedParentsCardProps) {
           </p>
         ) : null}
         {child.parents.map((parent) => parentRow(parent))}
-        <button
-          type="button"
-          onClick={() => setIsModalOpen(true)}
-          className="flex cursor-pointer items-center gap-3 pt-2 text-left"
-        >
-          <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full border-[1.5px] border-dashed border-[#D8CBBA] text-[#B0A290]">
-            <PlusIcon />
-          </span>
-          <span className="text-[14.5px] font-extrabold text-coral-deep">
-            Vincular otro padre
-          </span>
-        </button>
       </div>
-      <LinkParentModal
-        open={isModalOpen}
-        child={child}
-        onClose={() => setIsModalOpen(false)}
-        onInvite={(input) => {
-          inviteParent(input);
-        }}
-      />
     </div>
   );
 }

@@ -1,7 +1,9 @@
-import { rooms, type Child } from "@/data/mock";
+import type { Child } from "@/data/mock";
+import type { KidsRoom } from "./childMapper";
 
 interface ChildInfoCardProps {
   child: Child;
+  room: KidsRoom;
 }
 
 interface InfoRowProps {
@@ -25,9 +27,7 @@ function InfoRow({ label, value, bordered = false }: InfoRowProps) {
   );
 }
 
-export function ChildInfoCard({ child }: ChildInfoCardProps) {
-  const childRoom = rooms.find((room) => room.id === child.roomId);
-
+export function ChildInfoCard({ child, room }: ChildInfoCardProps) {
   return (
     <div className="overflow-hidden rounded-[16px] border border-line bg-surface">
       <InfoRow
@@ -35,7 +35,7 @@ export function ChildInfoCard({ child }: ChildInfoCardProps) {
         value={child.birthDateLabel}
         bordered
       />
-      <InfoRow label="Sala" value={childRoom?.shortName ?? ""} bordered />
+      <InfoRow label="Sala" value={room.shortName} bordered />
       <InfoRow label="Ingreso" value={child.joinedLabel} />
     </div>
   );
