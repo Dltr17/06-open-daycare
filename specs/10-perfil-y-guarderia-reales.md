@@ -1,6 +1,6 @@
 # SPEC 10 — Perfil real y nombre de guardería tras iniciar sesión
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 06, SPEC 08, SPEC 09
 > **Fecha:** 2026-12-26
 > **Objetivo:** Leer `public.users` y `public.daycares` en servidor tras el login para que el shell autenticado, el encabezado del feed y el autor de las publicaciones nuevas muestren el nombre real de la persona y de la guardería en lugar de `data/mock.ts`.

@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { children as mockChildren, type Child } from "@/data/mock";
+import type { Child } from "@/data/mock";
 import { ChevronRightIcon } from "@/components/ui/icons";
 import { ChildTagBadge } from "./ChildTagBadge";
 import { childAvatarToneStyles } from "./avatarTones";
-import { slugifyChildName } from "./childFormat";
 
 interface ChildCardProps {
   child: Child;
@@ -20,15 +19,9 @@ function parentCountLabel(count: number) {
 export function ChildCard({ child }: ChildCardProps) {
   const hasAllergy = child.allergies.length > 0;
   const needsLink = !hasAllergy && child.parents.length === 0;
-  const isCreated = !mockChildren.some((item) => item.name === child.name);
-  const slug = slugifyChildName(child.name);
-  const href = isCreated
-    ? `/kids/${slug}?created=1`
-    : `/kids/${slug}`;
-
   return (
     <Link
-      href={href}
+      href={`/kids/${child.id}`}
       className="flex min-w-0 items-center gap-[14px] rounded-[18px] border border-line bg-surface p-4 shadow-[0_4px_14px_-12px_rgba(120,90,60,0.5)] transition-[0.15s] hover:-translate-y-0.5 hover:border-[#F2A78E]"
     >
       <div

@@ -1,24 +1,22 @@
 import { notFound } from "next/navigation";
-import { children as mockChildren } from "@/data/mock";
 import { ChildProfileView } from "@/components/kids/ChildProfileView";
+import { getChildProfile } from "@/utils/supabase/kids";
 
 export const instant = false;
 
 interface ChildProfilePageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ created?: string }>;
 }
 
 export default async function ChildProfilePage({
   params,
-  searchParams,
 }: ChildProfilePageProps) {
-  const [{ id }, { created }] = await Promise.all([params, searchParams]);
-  const isMockChild = mockChildren.some((child) => child.id === id);
+  const { id } = await params;
+  const profile = await getChildProfile(id);
 
-  if (!isMockChild && created !== "1") {
+  if (!profile) {
     notFound();
   }
 
-  return <ChildProfileView id={id} />;
+  return <ChildProfileView child={profile.child} room={profile.room} />;
 }

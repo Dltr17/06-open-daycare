@@ -1,6 +1,6 @@
 # SPEC 12 — Niños reales en `/kids` y alta persistente en Supabase
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 04, SPEC 08, SPEC 09, SPEC 10, SPEC 11
 > **Fecha:** 2026-12-26
 > **Objetivo:** Listar los niños reales de `public.childrens` agrupados por las salas de `public.rooms` en `/kids`, filtrarlos por nombre y persistir el alta del modal «Agregar niño» en Supabase con una política RLS de inserción para staff/admin.
