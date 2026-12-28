@@ -53,6 +53,9 @@ Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `
 - `npm run dev`, `npm run build`, `npm run lint` (bare `eslint` with the flat config).
 - There is no test suite and no typecheck script: use `npx tsc --noEmit` to typecheck and the Playwright MCP to verify UI behavior.
 - `/verify-spec <spec>`: runs the `spec-verifier` agent on `specs/NN-slug.md` (UI) or `specs/database/NN-slug.md` (database); accepts the full name (`01-feed-home`), the number (`01`) or the slug (`feed-home`); defined in `.opencode/commands/verify-spec.md`.
+- `/react-best-practices <files>`: runs the generic, read-only `react-best-practices` agent on the given files or component paths; checks current React docs via Context7 and reports findings without modifying code; defined in `.opencode/commands/react-best-practices.md`.
+- `/db-migrate [migración]`: runs the `db-migrator` subagent to check that versioned migrations exist in `supabase/migrations/` and apply pending ones to the remote project in order (with an argument, that migration plus its prerequisites); defined in `.opencode/commands/db-migrate.md`.
+- `/accessibility-checker <archivo>`: runs the `accessibility-checker` subagent to statically review and fix WCAG 2.2 A/AA accessibility issues in the given file, using official W3C docs via Context7 (no browser); defined in `.opencode/commands/accessibility-checker.md`.
 
 ## Toolchain quirks
 
@@ -84,6 +87,10 @@ Open DayCare: a Next.js App Router UI built from the Spanish design mockups in `
 ## Agents
 
 - `spec-verifier` (`.opencode/agents/spec-verifier.md`): verifies a spec's acceptance criteria, fixes what blocks them (lint, types, visual mismatches, broken behavior) and marks the checklist with real evidence. It writes the verification report (and visual evidence only for specs with UI) into the spec itself, never commits or pushes, and never edits `references/`, `node_modules/` or `.git/`.
+- `react-best-practices` (`.opencode/agents/react-best-practices.md`): generic, read-only verifier that checks the user-specified files against current React documentation from Context7, reports findings with sources, and asks whether to apply them (explaining implications) without applying them itself; never reads `.env` files, edits files, widens scope, commits, or pushes.
+- `db-migrator` (`.opencode/agents/db-migrator.md`): automatic subagent that verifies versioned migration files exist in `supabase/migrations/`, compares them with the remote `list_migrations()` history and applies pending migrations with `apply_migration`, asking for confirmation on destructive statements, duplicate prefixes or remote drift; never edits already-applied migrations, commits or pushes.
+- `accessibility-checker` (`.opencode/agents/accessibility-checker.md`): reviews and fixes WCAG 2.2 A/AA accessibility issues in the user-specified file using static analysis contrasted with official W3C docs via Context7; reports corrections and statically unverifiable criteria, edits only the indicated file, does not use Playwright or a browser, and never reads `.env` files, commits, or pushes.
+- **Automatic invocation of `db-migrator`:** any workflow that creates or modifies schema, tables, columns, RLS policies, functions, triggers or persisted data (including `/spec-impl`, database specs and DB fixes during `/verify-spec`) must delegate to the `db-migrator` subagent (`subagent` with `agent: "db-migrator"`) the check that a versioned migration exists and its application to the remote project before considering the work done. `experimental.subagent_depth: 2` in `opencode.json` allows subagents to invoke it as well.
 
 ## Supabase
 

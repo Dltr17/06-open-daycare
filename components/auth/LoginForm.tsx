@@ -123,9 +123,12 @@ export function LoginForm() {
         ) : null}
 
         <div className="mb-5 text-right">
-          <span className="cursor-pointer text-[13.5px] font-bold text-coral-deep">
+          <button
+            type="button"
+            className="cursor-pointer bg-transparent p-0 text-[13.5px] font-bold text-coral-deep"
+          >
             ¿Olvidaste tu contraseña?
-          </span>
+          </button>
         </div>
 
         <button

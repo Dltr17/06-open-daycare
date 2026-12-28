@@ -6,6 +6,9 @@ permissions:
   - action: subagent
     resource: "*"
     effect: deny
+  - action: subagent
+    resource: "db-migrator"
+    effect: allow
   - action: edit
     resource: "references/*"
     effect: deny
@@ -105,7 +108,7 @@ Si un criterio falla, intenta arreglarlo antes de marcarlo.
 
 - Arregla solo lo que impide cumplir los criterios: errores de lint, tipos, estilos, mismatch visual, comportamiento roto.
 - Respeta las convenciones del repo: identificadores en inglés, copy en español, valores exactos del mockup, nada de `references/` importado ni modificado.
-- Si el arreglo implica la base de datos, usa siempre un archivo versionado en `supabase/migrations/` y aplícalo con `apply_migration`; nunca hagas cambios ad-hoc con `execute_sql`.
+- Si el arreglo implica la base de datos, usa siempre un archivo versionado en `supabase/migrations/` y nunca hagas cambios ad-hoc con `execute_sql`. Para comprobar que exista la migración y aplicarla al remoto, invoca al subagente `db-migrator` (`subagent` con `agent: "db-migrator"`) y espera su informe antes de marcar los criterios; no apliques migraciones directamente desde este agente.
 - Después de cada fix, vuelve a verificar (lint / tsc / build / captura) antes de marcar.
 - No amplíes el alcance: lo que esté fuera de la spec no se toca; se anota como observación.
 - No commitees ni pushees, y no crees ni cambies de rama.

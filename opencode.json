@@ -1,6 +1,10 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "lsp":true,
+  "formatter": true,
+  "experimental": {
+    "subagent_depth": 2
+  },
   "mcp": {
     "servers": {
       "playwright": {
