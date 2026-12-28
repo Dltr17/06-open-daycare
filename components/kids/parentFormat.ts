@@ -7,6 +7,8 @@ import {
   type ParentRelation,
 } from "@/data/mock";
 
+export type ParentRelationDb = "mother" | "father" | "guardian";
+
 const emailPattern = /^\S+@\S+\.\S+$/;
 
 const avatarToneOrder: AvatarTone[] = ["sky", "rose", "mint", "sun", "lilac"];
@@ -29,6 +31,30 @@ export interface ParentInvitationInput {
   name: string;
   email: string;
   relation: ParentRelation;
+}
+
+export function relationToDb(relation: ParentRelation): ParentRelationDb {
+  switch (relation) {
+    case "Mamá":
+      return "mother";
+    case "Papá":
+      return "father";
+    case "Tutor/a":
+      return "guardian";
+  }
+}
+
+export function relationFromDb(value: ParentRelationDb | string): ParentRelation {
+  switch (value) {
+    case "mother":
+      return "Mamá";
+    case "father":
+      return "Papá";
+    case "guardian":
+      return "Tutor/a";
+    default:
+      return "Tutor/a";
+  }
 }
 
 export function normalizeParentName(name: string): string {

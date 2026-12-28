@@ -1,9 +1,10 @@
-import type { Child, LinkedParent, ParentStatus } from "@/data/mock";
+import type { LinkedParent, ParentStatus } from "@/data/mock";
 import { PlusIcon } from "@/components/ui/icons";
 import { parentAvatarToneStyles } from "./avatarTones";
 
 interface LinkedParentsCardProps {
-  child: Child;
+  child: { id: string; name: string };
+  parents: LinkedParent[];
 }
 
 const statusStyles: Record<
@@ -49,19 +50,19 @@ function parentRow(parent: LinkedParent) {
   );
 }
 
-export function LinkedParentsCard({ child }: LinkedParentsCardProps) {
+export function LinkedParentsCard({ parents }: LinkedParentsCardProps) {
   return (
     <div className="rounded-[16px] border border-line bg-surface px-[18px] py-4">
       <div className="mb-[14px] text-[12.5px] font-extrabold tracking-[0.8px] text-[#8A7C6D]">
         PADRES VINCULADOS
       </div>
       <div className="flex flex-col gap-[14px]">
-        {child.parents.length === 0 ? (
+        {parents.length === 0 ? (
           <p className="m-0 text-[13.5px] text-muted">
             Sin padres vinculados.
           </p>
         ) : null}
-        {child.parents.map((parent) => parentRow(parent))}
+        {parents.map((parent) => parentRow(parent))}
         <button
           type="button"
           className="flex cursor-pointer items-center gap-3 pt-2 text-left"
