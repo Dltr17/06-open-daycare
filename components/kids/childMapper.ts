@@ -80,7 +80,6 @@ export function mapChildRow(row: ChildRow): Child {
     allergies: normalizeAllergyTags(row.allergy_tags ?? []),
     birthDateLabel: formatBirthDateLabel(row.birth_date),
     joinedLabel: formatJoinedDateLabel(row.enrolled_at),
-    ...(mockChild?.allergyNote ? { allergyNote: mockChild.allergyNote } : {}),
     ...(medicalNotes ? { medicalNotes } : {}),
     parents: mockChild ? [...mockChild.parents] : [],
   };
