@@ -1,6 +1,6 @@
 # SPEC 19 — Detalle de publicación y visor de fotos
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 06, SPEC 16, SPEC 17, SPEC 18
 > **Fecha:** 2026-12-28
 > **Objetivo:** Agregar las rutas `/posts/[id]` y `/posts/[id]/photos/[photoId]` para ver una publicación completa y sus fotos a pantalla completa, bajo la misma RLS del feed y en modo solo lectura.

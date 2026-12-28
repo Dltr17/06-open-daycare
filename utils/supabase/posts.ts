@@ -81,19 +81,17 @@ async function toFeedPost(
   const photoRows = [...(row.post_photos ?? [])].sort(
     (first, second) => first.position - second.position,
   );
+  // Keep rows whose signature fails with an empty `url` so the UI can render
+  // the dotted fallback instead of silently hiding the photo.
   const signedPhotos = await Promise.all(
-    photoRows.map(async (photo): Promise<FeedPhoto | null> => {
+    photoRows.map(async (photo): Promise<FeedPhoto> => {
       const { data, error } = await supabase.storage
         .from("post-photos")
         .createSignedUrl(photo.url, SIGNED_URL_TTL_SECONDS);
 
-      if (error || !data?.signedUrl) {
-        return null;
-      }
-
       return {
         id: photo.id,
-        url: data.signedUrl,
+        url: error ? "" : (data?.signedUrl ?? ""),
         position: photo.position,
         width: photo.width,
         height: photo.height,
@@ -130,7 +128,7 @@ async function toFeedPost(
       },
     ),
     body: row.body,
-    photos: signedPhotos.filter((photo): photo is FeedPhoto => Boolean(photo)),
+    photos: signedPhotos,
     authorIsCurrentUser: row.author_id === currentUserId,
   };
 }
