@@ -22,7 +22,7 @@ UI de la guardería **Sala Soles** construida con Next.js (App Router) a partir 
    ```
 2. **Crear `.env.local`** a partir de `.env.template` y completar las claves de la tabla siguiente. `.env*` está gitignored; solo `.env.template` se versiona.
 3. **Configurar Supabase Auth:** habilitar proveedor **Email** y desactivar **Confirm email** (así `signUp` devuelve sesión inmediata al activar una invitación).
-4. **Aplicar las migraciones** de `supabase/migrations/` en orden sobre el proyecto remoto vía MCP `apply_migration` (o `supabase migration up` con la CLI, previo `supabase link`). Incluyen tablas, RLS, RPCs, trigger `handle_new_user()` y el usuario staff de prueba. Ver [Base de datos](#base-de-datos-y-migraciones).
+4. **Aplicar las migraciones** de `supabase/migrations/` en orden sobre el proyecto remoto vía MCP `apply_migration` (o `supabase migration up` con la CLI, previo `supabase link`). Incluyen tablas, RLS, RPCs, trigger `handle_new_user()`, usuario staff de prueba, tablas de publicaciones y el bucket privado de fotos. Ver [Base de datos](#base-de-datos-y-migraciones).
 5. **Configurar Resend:** cargar `RESEND_API_KEY`, `RESEND_FROM_EMAIL` y `APP_URL`. Para pruebas podés usar `onboarding@resend.dev` (solo entrega a la dirección dueña de la cuenta; otros destinatarios requieren dominio verificado).
 6. **Levantar la app:**
    ```bash
@@ -50,15 +50,17 @@ UI de la guardería **Sala Soles** construida con Next.js (App Router) a partir 
 
 - Proyecto de desarrollo: `ogrnzotniyxrlklzswnt`. El diccionario de diseño está en la referencia de proyecto `db-schema` (`../07-DB-Schema/opendaycare-database-schema.md`): es documentación de referencia, **no** el esquema implementado.
 - **Toda** manipulación de esquema o datos persistidos va en un archivo versionado `supabase/migrations/NN_<nombre>.sql` y se aplica con `apply_migration` (MCP) o `supabase migration up` (CLI). `execute_sql` queda reservado para inspección/verificación de solo lectura (o pruebas dentro de transacción con `ROLLBACK`).
-- Tablas: `daycares`, `users`, `rooms`, `childrens`, `invitations`, `parent_children`. Todas con RLS habilitado; las escrituras pasan por políticas o RPCs `SECURITY DEFINER` (`create_parent_invitation`, `validate_invitation`, `get_invitation_by_code`, `is_parent_linked_child`).
+- Tablas: `daycares`, `users`, `rooms`, `childrens`, `invitations`, `parent_children`, `posts`, `post_children` y `post_photos`. Todas con RLS habilitado; las escrituras pasan por políticas o RPCs/funciones `SECURITY DEFINER` (`create_parent_invitation`, `validate_invitation`, `get_invitation_by_code`, `is_parent_linked_child`, `is_post_visible_to_parent`).
+- `public.post_type` enum: `meal`, `nap`, `activity`, `achievement`, `encouragement`, `photo`, `announcement`. Bucket privado `post-photos` en Supabase Storage (5 MB, `image/webp` y `image/jpeg`), con políticas `SELECT`/`INSERT` en `storage.objects`; `post_photos.url` guarda la ruta `<daycare_id>/<post_id>/<uuid>.<ext>` y la app genera URLs firmadas de 3600 s al leer.
 - `users.id` refleja `auth.users(id)` (`ON DELETE CASCADE`); no se duplican `email` ni `password_hash`. El trigger `on_auth_user_created` / `handle_new_user()` crea la fila de `public.users` desde `raw_user_meta_data`.
+- Próximo prefijo libre para migraciones: `035_<nombre>.sql`.
 
 ## Autenticación y roles
 
 - **Proveedor:** Supabase Auth con email y contraseña, **Confirm email desactivado** para Development.
 - **Sesión:** `@supabase/ssr` con cookies (`utils/supabase/server.ts`, `client.ts`, `middleware.ts`). `proxy.ts` (reemplazo de `middleware.ts` en Next.js 16) refresca la sesión con `getClaims()` y redirige a `/login` si no hay sesión, o a `/` si ya hay sesión en `/login` o `/activate`.
 - **Perfil:** `getAppUser()` / `requireAppUser()` leen `public.users` con `daycares(id, name)` embebido y usan la clave publishable; si falta la fila de usuario, renderizan un perfil degradado en lugar de entrar en bucle de redirección.
-- **Roles** (`utils/user.ts`): `staff`/`admin` ven su guardería completa y pueden publicar, agregar niños e invitar familias; `parent` tiene acceso de solo lectura a sus niños vinculados en `parent_children`, sin composer ni gestión, y solo «Feed» y «Niños» en la navegación.
+- **Roles** (`utils/user.ts`): `staff`/`admin` ven su guardería completa y pueden publicar (con fotos), agregar niños e invitar familias; `parent` tiene acceso de solo lectura a sus niños vinculados en `parent_children` y a las publicaciones que etiquetan a esos niños o que son generales (`room_id`) de su sala, sin composer ni gestión, y solo «Feed» y «Niños» en la navegación.
 
 ## MCPs (3 servidores)
 
@@ -80,13 +82,15 @@ Los skills están en `.agents/skills/` y fijados en `skills-lock.json` (source, 
 | `spec-impl` | `Klerith/fernando-skills` (`0c33d2f`) | `/spec-impl <NN-slug>`: implementa una spec aprobada en la rama `spec-NN-slug` |
 | `supabase` | `supabase/agent-skills` (`c9be0e9`, v0.1.2) | Cualquier tarea de Supabase (DB, Auth, RLS, SSR, CLI/MCP, debugging) |
 | `supabase-postgres-best-practices` | `supabase/agent-skills` (`c9be0e9`, v1.1.1) | Antes de crear o cambiar cualquier objeto en Postgres |
+| `grill-me` | `mattpocock/skills` (`558baad`) | Revisión/interrogatorio de diseño o implementación antes de avanzar |
 
-- **Numeración global compartida:** UI/features en `specs/NN-slug.md`; base de datos en `specs/database/NN-slug.md` (se toma el `NN` más alto de ambas carpetas + 1). Config del workflow en `specs/.spec-config.yml`.
+- **Numeración global compartida:** UI/features en `specs/NN-slug.md`; base de datos en `specs/database/NN-slug.md` (se toma el `NN` más alto de ambas carpetas + 1; actualmente `19`). Config del workflow en `specs/.spec-config.yml`.
 - `/verify-spec <spec>` (comando en `.opencode/commands/verify-spec.md`, agente `.opencode/agents/spec-verifier.md`): acepta `NN-slug`, número o slug; verifica criterios con evidencia real (lint, tipos, build, Playwright, Context7), arregla bloqueos y escribe `## Informe de verificación` dentro de la spec. Las capturas de specs con UI van en `specs/assets/NN-slug/`; los specs de base de datos no generan artefactos de Playwright.
+- Otros comandos de OpenCode: `/db-migrate [migración]`, `/react-best-practices <archivos>`, `/accessibility-checker <archivo>` y `/db-security-audit [alcance]` (definidos en `.opencode/commands/`).
 
 ## Stack
 
-- Next.js 16.5.3 (App Router, Turbopack, `cacheComponents` y `partialPrefetching`) + React 19
+- Next.js 16.5.3 (App Router, Turbopack, `cacheComponents`, `partialPrefetching`, `experimental.agentFeedback` y `serverActions.bodySizeLimit = '8mb'`) + React 19
 - TypeScript
 - Tailwind CSS v4 (vía `@tailwindcss/turbopack` en `next.config.ts`, sin PostCSS)
 - Fuentes Fredoka y Nunito con `next/font/google`
@@ -113,29 +117,38 @@ No hay tests ni CI.
 | `/` | Feed (home): publicaciones y composer para staff/admin, solo lectura para familias |
 | `/kids` | Directorio de niños por sala, con búsqueda y alta para staff/admin |
 | `/kids/[id]` | Perfil del niño por UUID (404 si no existe o no está vinculado) |
+| `/posts/[id]` | Detalle de publicación en solo lectura (404 si RLS no la permite ver) |
+| `/posts/[id]/photos/[photoId]` | Visor de una foto de la publicación (404 si no es visible) |
 | `/login` | Inicio de sesión con email y contraseña |
 | `/activate?code=…&token=…` | Activación de cuenta familiar a partir de una invitación |
 
-Pendientes (enlaces inertes `#` en la navegación): avisos y mi cuenta; también el detalle de publicación.
+Pendientes (enlaces inertes `#` en la navegación): avisos y mi cuenta. En el detalle, «Me encanta», «Comentar» y «Editar» siguen inertes (sin `reactions` ni `comments`).
 
 ## Datos reales vs. mock
 
-- **Supabase (real, con RLS):** `daycares`, `users`, `rooms`, `childrens`, `invitations` y `parent_children`, más funciones RPC y el trigger `handle_new_user()`. Perfil y guardería del usuario logueado, directorio/perfiles de niños, alta de niños, vínculos e invitaciones.
-- **`data/mock.ts` (mock):** las publicaciones del feed y su creación en sesión, el contador y fecha del encabezado, la etiqueta de sala en las pantallas de auth y los ítems de navegación.
+- **Supabase (real, con RLS):** `daycares`, `users`, `rooms`, `childrens`, `invitations`, `parent_children`, `posts`, `post_children` y `post_photos`, más funciones RPC/helpers y el trigger `handle_new_user()`. Perfil y guardería del usuario logueado, directorio/perfiles de niños, alta de niños, vínculos, invitaciones, publicaciones y fotos.
+- **`data/mock.ts` (tipos y datos estáticos):** `PostKind`, `POST_KIND_OPTIONS`, `navItems`, etiquetas de sala para auth/encabezado y tipos auxiliares de niños y padres. `mockPosts` ya no se renderiza (las 3 publicaciones iniciales se siembran en `posts`); `children` solo queda como apoyo de formato/fallback en `ChildrenProvider`.
+- **`public/seed/pintando-con-temperas.webp`:** asset de ejemplo subido al bucket `post-photos` y registrado en `post_photos` para el post 2 sembrado.
 
 ## Invitaciones y activación (SPEC 14–16)
 
 Desde el perfil de un niño, el staff genera una invitación con código y envía un correo vía Resend con `${APP_URL}/activate?code=<CODE>&token=<INVITATION_ID>`. Al abrir el enlace se muestran el niño, la sala y el email invitado (solo lectura); al crear la contraseña y aceptar el consentimiento de fotos se activa la cuenta en Auth y queda vinculada al niño. Las invitaciones tienen vigencia y son de uso único; los estados `expired`, `accepted`, `cancelled` o `not_found` muestran un aviso en lugar del formulario.
 
+## Publicaciones y fotos (SPEC 17–19)
+
+El staff crea publicaciones desde el modal del feed (`createPost` en `app/(app)/actions.ts`) eligiendo tipo, destinatarios (niños o «Toda la sala») y hasta 3 fotos. En el navegador, `components/home/photoUpload.ts` rechaza originales > 5 MB, redimensiona a 1600 px de ancho y convierte a WebP (fallback JPEG) con calidad 0.8. La Server Action sube los archivos al bucket privado `post-photos` bajo `<daycare_id>/<post_id>/<uuid>.<ext>`, registra `posts`, `post_children` y `post_photos`, y hace `revalidatePath('/')`; si alguna foto falla, la publicación se crea con las demás e informa cuántas se omitieron.
+
+El DAL `utils/supabase/posts.ts` consulta con RLS y firma las URLs de Storage por 3600 s (si la firma falla, la UI muestra un recuadro punteado de fallback). Las familias solo ven publicaciones de sus niños vinculados y generales de su sala. Desde `PostCard` se accede al detalle (`/posts/[id]`) y al visor (`/posts/[id]/photos/[photoId]`), ambos de solo lectura.
+
 ## Estructura
 
-- `app/(app)/` — shell autenticado con sidebar/drawer, feed, `/kids` y `/kids/[id]` (incluye Server Actions en `actions.ts`)
+- `app/(app)/` — shell autenticado con sidebar/drawer, feed, `/kids`, `/kids/[id]`, `/posts/[id]` y `/posts/[id]/photos/[photoId]` (con Server Actions en `actions.ts`, `kids/actions.ts` y `kids/[id]/actions.ts`)
 - `app/(auth)/` — `/login` y `/activate` (con Server Actions para validar y activar invitaciones)
-- `components/ui/`, `components/home/`, `components/kids/`, `components/auth/` — piezas compartidas y de cada pantalla
-- `utils/supabase/` — clientes de navegador (`client.ts`), servidor (`server.ts`) y proxy (`middleware.ts`), más `auth.ts` y `kids.ts`; `utils/email/` (Resend y plantilla); `utils/user.ts`
+- `components/ui/`, `components/home/`, `components/kids/`, `components/posts/`, `components/auth/` — piezas compartidas y de cada pantalla (`photoUpload.ts`, `postFormat.ts`, `PostDetailCard.tsx`, etc.)
+- `utils/supabase/` — clientes de navegador (`client.ts`), servidor (`server.ts`) y proxy (`middleware.ts`), más `auth.ts`, `kids.ts` y `posts.ts`; `utils/email/` (Resend y plantilla); `utils/user.ts`
 - `proxy.ts` — refresco de sesión y protección de rutas
-- `data/mock.ts` — tipos y datos ficticios todavía en uso
-- `supabase/migrations/` — migraciones SQL versionadas
+- `data/mock.ts` — tipos y datos estáticos todavía en uso; `public/seed/` — asset de ejemplo para el post sembrado
+- `supabase/migrations/` — migraciones SQL versionadas (hasta `034_`)
 - `specs/` (UI/features) y `specs/database/` (migraciones, tablas, RLS)
 - `specs/assets/` y `.playwright-mcp/` — capturas de referencia y artefactos de verificación
 - `AGENTS.md` — reglas del proyecto para agentes (Next.js, Supabase, specs, MCPs)
